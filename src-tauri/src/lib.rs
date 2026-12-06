@@ -16,6 +16,8 @@ mod paths;
 mod profile_files;
 mod profile_icon;
 mod mrpack;
+mod packs;
+mod screenshots;
 mod profiles;
 mod legacy;
 mod state;
@@ -27,6 +29,7 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_notification::init())
         .setup(|app| {
             let config_dir = app.path().app_config_dir()?;
             let data_dir = app.path().app_data_dir()?;
@@ -72,6 +75,15 @@ pub fn run() {
             commands::set_mod_enabled,
             commands::remove_mod,
             commands::check_mod_updates,
+            commands::search_packs,
+            commands::list_packs,
+            commands::install_pack,
+            commands::remove_pack,
+            commands::list_screenshots,
+            commands::screenshot_thumb,
+            commands::screenshot_preview,
+            commands::open_screenshot,
+            commands::delete_screenshot,
             commands::stop_game,
             commands::open_link,
             commands::delete_all_data,

@@ -109,15 +109,23 @@
     </svg>
   </div>
 
+  <div class="titlebar" data-tauri-drag-region>
+    <div class="win-controls" id="win-controls" role="group" aria-label="Okno">
+      <button class="win-btn" id="win-min" title="Minimalizuj" aria-label="Minimalizuj okno"><i data-icon="win-min"></i></button>
+      <button class="win-btn" id="win-max" title="Maksymalizuj" aria-label="Maksymalizuj okno"><i data-icon="win-max"></i></button>
+      <button class="win-btn win-close" id="win-close" title="Zamknij" aria-label="Zamknij Torchy"><i data-icon="win-close"></i></button>
+    </div>
+  </div>
+
   <div class="app">
-    <header class="topbar">
-      <div class="hero">
-        <h1 class="logo"><svg class="logo-torch" viewBox="0 0 12 24" aria-hidden="true" focusable="false" shape-rendering="crispEdges"><g class="lt-flame"><rect x="6" y="0" width="1" height="1" fill="#ff7a2a"/><rect x="5" y="1" width="2" height="1" fill="#ff7a2a"/><rect x="5" y="2" width="1" height="1" fill="#ff7a2a"/><rect x="6" y="2" width="1" height="1" fill="#ffb347"/><rect x="7" y="2" width="1" height="1" fill="#ff7a2a"/><rect x="10" y="2" width="1" height="1" fill="#ff7a2a"/><rect x="4" y="3" width="1" height="1" fill="#ff7a2a"/><rect x="5" y="3" width="2" height="1" fill="#ffb347"/><rect x="7" y="3" width="1" height="1" fill="#ff7a2a"/><rect x="9" y="3" width="2" height="1" fill="#ff7a2a"/><rect x="4" y="4" width="1" height="1" fill="#ff7a2a"/><rect x="5" y="4" width="1" height="1" fill="#ffb347"/><rect x="6" y="4" width="1" height="1" fill="#ffd166"/><rect x="7" y="4" width="1" height="1" fill="#ffb347"/><rect x="8" y="4" width="2" height="1" fill="#ff7a2a"/><rect x="3" y="5" width="1" height="1" fill="#ff7a2a"/><rect x="4" y="5" width="1" height="1" fill="#ffb347"/><rect x="5" y="5" width="2" height="1" fill="#ffd166"/><rect x="7" y="5" width="2" height="1" fill="#ffb347"/><rect x="9" y="5" width="1" height="1" fill="#ff7a2a"/><rect x="3" y="6" width="1" height="1" fill="#ff7a2a"/><rect x="4" y="6" width="1" height="1" fill="#ffb347"/><rect x="5" y="6" width="1" height="1" fill="#ffd166"/><rect x="6" y="6" width="1" height="1" fill="#fff1c4"/><rect x="7" y="6" width="1" height="1" fill="#ffd166"/><rect x="8" y="6" width="1" height="1" fill="#ffb347"/><rect x="9" y="6" width="1" height="1" fill="#ff7a2a"/><rect x="2" y="7" width="1" height="1" fill="#e8394d"/><rect x="3" y="7" width="1" height="1" fill="#ff7a2a"/><rect x="4" y="7" width="1" height="1" fill="#ffb347"/><rect x="5" y="7" width="1" height="1" fill="#ffd166"/><rect x="6" y="7" width="1" height="1" fill="#fff1c4"/><rect x="7" y="7" width="1" height="1" fill="#ffd166"/><rect x="8" y="7" width="1" height="1" fill="#ffb347"/><rect x="9" y="7" width="1" height="1" fill="#ff7a2a"/><rect x="10" y="7" width="1" height="1" fill="#e8394d"/><rect x="2" y="8" width="1" height="1" fill="#e8394d"/><rect x="3" y="8" width="1" height="1" fill="#ff7a2a"/><rect x="4" y="8" width="1" height="1" fill="#ffb347"/><rect x="5" y="8" width="1" height="1" fill="#ffd166"/><rect x="6" y="8" width="2" height="1" fill="#fff1c4"/><rect x="8" y="8" width="1" height="1" fill="#ffd166"/><rect x="9" y="8" width="1" height="1" fill="#ffb347"/><rect x="10" y="8" width="1" height="1" fill="#e8394d"/><rect x="2" y="9" width="2" height="1" fill="#e8394d"/><rect x="4" y="9" width="1" height="1" fill="#ffb347"/><rect x="5" y="9" width="3" height="1" fill="#ffd166"/><rect x="8" y="9" width="1" height="1" fill="#ffb347"/><rect x="9" y="9" width="2" height="1" fill="#e8394d"/><rect x="3" y="10" width="1" height="1" fill="#e8394d"/><rect x="4" y="10" width="5" height="1" fill="#ffb347"/><rect x="9" y="10" width="1" height="1" fill="#e8394d"/></g><rect x="1" y="11" width="10" height="1" fill="#d2a676"/><rect x="2" y="12" width="8" height="1" fill="#8f6b46"/><rect x="3" y="13" width="6" height="1" fill="#5c4430"/><rect x="4" y="14" width="4" height="1" fill="#7a4e2c"/><rect x="4" y="15" width="2" height="1" fill="#3f2a1a"/><rect x="6" y="15" width="2" height="1" fill="#7a4e2c"/><rect x="4" y="16" width="4" height="1" fill="#7a4e2c"/><rect x="4" y="17" width="2" height="1" fill="#7a4e2c"/><rect x="6" y="17" width="2" height="1" fill="#3f2a1a"/><rect x="4" y="18" width="4" height="1" fill="#7a4e2c"/><rect x="5" y="19" width="2" height="1" fill="#7a4e2c"/><rect x="5" y="20" width="2" height="1" fill="#3f2a1a"/><rect x="5" y="21" width="2" height="1" fill="#7a4e2c"/><rect x="5" y="22" width="2" height="1" fill="#7a4e2c"/><rect x="4" y="23" width="4" height="1" fill="#d2a676"/></svg>TORCHY</h1>
-        <p class="subtitle">FOR JAVA EDITION</p>
+    <header class="topbar" data-tauri-drag-region>
+      <div class="hero" data-tauri-drag-region>
+        <h1 class="logo" data-tauri-drag-region><svg class="logo-torch" viewBox="0 0 12 24" aria-hidden="true" focusable="false" shape-rendering="crispEdges"><g class="lt-flame"><rect x="6" y="0" width="1" height="1" fill="#ff7a2a"/><rect x="5" y="1" width="2" height="1" fill="#ff7a2a"/><rect x="5" y="2" width="1" height="1" fill="#ff7a2a"/><rect x="6" y="2" width="1" height="1" fill="#ffb347"/><rect x="7" y="2" width="1" height="1" fill="#ff7a2a"/><rect x="10" y="2" width="1" height="1" fill="#ff7a2a"/><rect x="4" y="3" width="1" height="1" fill="#ff7a2a"/><rect x="5" y="3" width="2" height="1" fill="#ffb347"/><rect x="7" y="3" width="1" height="1" fill="#ff7a2a"/><rect x="9" y="3" width="2" height="1" fill="#ff7a2a"/><rect x="4" y="4" width="1" height="1" fill="#ff7a2a"/><rect x="5" y="4" width="1" height="1" fill="#ffb347"/><rect x="6" y="4" width="1" height="1" fill="#ffd166"/><rect x="7" y="4" width="1" height="1" fill="#ffb347"/><rect x="8" y="4" width="2" height="1" fill="#ff7a2a"/><rect x="3" y="5" width="1" height="1" fill="#ff7a2a"/><rect x="4" y="5" width="1" height="1" fill="#ffb347"/><rect x="5" y="5" width="2" height="1" fill="#ffd166"/><rect x="7" y="5" width="2" height="1" fill="#ffb347"/><rect x="9" y="5" width="1" height="1" fill="#ff7a2a"/><rect x="3" y="6" width="1" height="1" fill="#ff7a2a"/><rect x="4" y="6" width="1" height="1" fill="#ffb347"/><rect x="5" y="6" width="1" height="1" fill="#ffd166"/><rect x="6" y="6" width="1" height="1" fill="#fff1c4"/><rect x="7" y="6" width="1" height="1" fill="#ffd166"/><rect x="8" y="6" width="1" height="1" fill="#ffb347"/><rect x="9" y="6" width="1" height="1" fill="#ff7a2a"/><rect x="2" y="7" width="1" height="1" fill="#e8394d"/><rect x="3" y="7" width="1" height="1" fill="#ff7a2a"/><rect x="4" y="7" width="1" height="1" fill="#ffb347"/><rect x="5" y="7" width="1" height="1" fill="#ffd166"/><rect x="6" y="7" width="1" height="1" fill="#fff1c4"/><rect x="7" y="7" width="1" height="1" fill="#ffd166"/><rect x="8" y="7" width="1" height="1" fill="#ffb347"/><rect x="9" y="7" width="1" height="1" fill="#ff7a2a"/><rect x="10" y="7" width="1" height="1" fill="#e8394d"/><rect x="2" y="8" width="1" height="1" fill="#e8394d"/><rect x="3" y="8" width="1" height="1" fill="#ff7a2a"/><rect x="4" y="8" width="1" height="1" fill="#ffb347"/><rect x="5" y="8" width="1" height="1" fill="#ffd166"/><rect x="6" y="8" width="2" height="1" fill="#fff1c4"/><rect x="8" y="8" width="1" height="1" fill="#ffd166"/><rect x="9" y="8" width="1" height="1" fill="#ffb347"/><rect x="10" y="8" width="1" height="1" fill="#e8394d"/><rect x="2" y="9" width="2" height="1" fill="#e8394d"/><rect x="4" y="9" width="1" height="1" fill="#ffb347"/><rect x="5" y="9" width="3" height="1" fill="#ffd166"/><rect x="8" y="9" width="1" height="1" fill="#ffb347"/><rect x="9" y="9" width="2" height="1" fill="#e8394d"/><rect x="3" y="10" width="1" height="1" fill="#e8394d"/><rect x="4" y="10" width="5" height="1" fill="#ffb347"/><rect x="9" y="10" width="1" height="1" fill="#e8394d"/></g><rect x="1" y="11" width="10" height="1" fill="#d2a676"/><rect x="2" y="12" width="8" height="1" fill="#8f6b46"/><rect x="3" y="13" width="6" height="1" fill="#5c4430"/><rect x="4" y="14" width="4" height="1" fill="#7a4e2c"/><rect x="4" y="15" width="2" height="1" fill="#3f2a1a"/><rect x="6" y="15" width="2" height="1" fill="#7a4e2c"/><rect x="4" y="16" width="4" height="1" fill="#7a4e2c"/><rect x="4" y="17" width="2" height="1" fill="#7a4e2c"/><rect x="6" y="17" width="2" height="1" fill="#3f2a1a"/><rect x="4" y="18" width="4" height="1" fill="#7a4e2c"/><rect x="5" y="19" width="2" height="1" fill="#7a4e2c"/><rect x="5" y="20" width="2" height="1" fill="#3f2a1a"/><rect x="5" y="21" width="2" height="1" fill="#7a4e2c"/><rect x="5" y="22" width="2" height="1" fill="#7a4e2c"/><rect x="4" y="23" width="4" height="1" fill="#d2a676"/></svg>TORCHY</h1>
+        <p class="subtitle" data-tauri-drag-region>FOR JAVA EDITION</p>
       </div>
       <nav class="topnav" id="topnav" aria-label="Sekcje">
         <button class="topnav-btn" data-nav="home" aria-current="page"><i data-icon="home"></i> Start</button>
-        <button class="topnav-btn" data-nav="play" data-match="play profile mods"><i data-icon="grid"></i> Profile</button>
+        <button class="topnav-btn" data-nav="play" data-match="play profile mods packs"><i data-icon="grid"></i> Profile</button>
         <button class="topnav-btn" data-nav="cosmetics"><i data-icon="sparkle"></i> Cosmetics <span class="badge">DEMO</span></button>
         <button class="topnav-btn" data-nav="settings"><i data-icon="gear"></i> Ustawienia</button>
       </nav>
@@ -135,7 +143,7 @@
             <h2 class="eyebrow vp-title" id="vp-title" tabindex="-1">WERSJE GRY</h2>
             <span class="vp-selected" id="vp-selected"></span>
           </div>
-          <ul class="tiles" id="vp-tiles" aria-label="Wersje główne"></ul>
+          <ul class="tiles" id="vp-tiles" aria-label="Wersje główne" data-smooth-scroll></ul>
           <p class="hint" id="vp-msg"></p>
           <p class="hint vp-credit" id="vp-credit" hidden>Grafiki wersji: Mojang Studios (ogłoszenia aktualizacji), przerobione na pixel-art.</p>
         </section>
@@ -150,6 +158,15 @@
               <span class="play-sub" id="home-play-sub"></span>
             </span>
           </button>
+          <div class="torchy-mode">
+            <label class="switch" for="chk-torchy-mode">
+              <input type="checkbox" role="switch" id="chk-torchy-mode" aria-describedby="torchy-mode-hint">
+              <span class="switch-track" aria-hidden="true"></span>
+              <span class="tm-label"><i data-icon="flame"></i> Tryb Torchy</span>
+            </label>
+            <span class="badge-soon" title="Funkcja w przygotowaniu">WKRÓTCE</span>
+            <p class="hint tm-hint" id="torchy-mode-hint">Paczka Torchy do PvP i nie tylko jest w przygotowaniu. Na razie przełącznik niczego nie zmienia.</p>
+          </div>
           <div class="play-bar-status">
             <div class="menu-status">
               <span class="dot" id="home-dot" aria-hidden="true"></span>
@@ -164,7 +181,7 @@
             <h3 class="vd-sub" id="pp-title">Wersja</h3>
             <button class="btn btn-icon pp-more" id="pp-manage" title="Profile tej wersji" aria-label="Zarządzaj profilami tej wersji"><i data-icon="more"></i></button>
           </div>
-          <ul class="sv-list" id="sv-list" aria-labelledby="pp-title"></ul>
+          <ul class="sv-list" id="sv-list" aria-labelledby="pp-title" data-smooth-scroll></ul>
           <div class="pp-pick" id="pp-pick">
             <h3 class="vd-sub" id="pp-pick-title">Profil</h3>
             <div class="pp-groups" id="pp-profiles" role="group" aria-labelledby="pp-pick-title"></div>
@@ -242,7 +259,8 @@
           <div class="tabs" role="tablist" aria-label="Sekcje profilu">
             <button class="tab" role="tab" id="ptab-overview" aria-controls="ppanel-overview" aria-selected="true">Przegląd</button>
             <button class="tab" role="tab" id="ptab-worlds" aria-controls="ppanel-worlds" aria-selected="false" tabindex="-1">Światy <span id="pv-world-count"></span></button>
-            <button class="tab" role="tab" id="ptab-mods" aria-controls="ppanel-mods" aria-selected="false" tabindex="-1">Mody <span id="pv-mod-count"></span></button>
+            <button class="tab" role="tab" id="ptab-mods" aria-controls="ppanel-mods" aria-selected="false" tabindex="-1">Dodatki <span id="pv-mod-count"></span></button>
+            <button class="tab" role="tab" id="ptab-shots" aria-controls="ppanel-shots" aria-selected="false" tabindex="-1">Zrzuty ekranu <span id="pv-shot-count"></span></button>
           </div>
 
           <div role="tabpanel" id="ppanel-overview" aria-labelledby="ptab-overview">
@@ -265,8 +283,32 @@
           </div>
 
           <div role="tabpanel" id="ppanel-mods" aria-labelledby="ptab-mods" hidden>
-            <p class="muted" id="pv-mods-text"></p>
-            <button class="btn btn-primary btn-small" id="pv-open-mods"><i data-icon="mods"></i> Zarządzaj modami</button>
+            <ul class="addon-cards">
+              <li class="addon-card">
+                <span class="addon-ic" aria-hidden="true"><i data-icon="mods"></i></span>
+                <div class="addon-text"><h3>Mody</h3><p class="muted" id="pv-mods-text"></p></div>
+                <button class="btn btn-primary btn-small" id="pv-open-mods"><i data-icon="mods"></i> Zarządzaj modami</button>
+              </li>
+              <li class="addon-card">
+                <span class="addon-ic" aria-hidden="true"><i data-icon="palette"></i></span>
+                <div class="addon-text"><h3>Paczki zasobów</h3><p class="muted" id="pv-rp-text"></p></div>
+                <button class="btn btn-primary btn-small" id="pv-open-rp"><i data-icon="palette"></i> Zarządzaj paczkami</button>
+              </li>
+              <li class="addon-card">
+                <span class="addon-ic" aria-hidden="true"><i data-icon="sun"></i></span>
+                <div class="addon-text"><h3>Shadery</h3><p class="muted" id="pv-sh-text"></p></div>
+                <button class="btn btn-primary btn-small" id="pv-open-sh"><i data-icon="sun"></i> Zarządzaj shaderami</button>
+              </li>
+            </ul>
+          </div>
+
+          <div role="tabpanel" id="ppanel-shots" aria-labelledby="ptab-shots" hidden>
+            <div class="pv-toolbar">
+              <p class="hint grow">Zrzuty robisz w grze klawiszem F2. Kliknij miniaturę, aby ją powiększyć. Usunięte zrzuty idą do kosza systemowego.</p>
+              <button class="btn btn-small" data-folder="screenshots" id="pv-open-shots"><i data-icon="folder"></i> Folder zrzutów</button>
+            </div>
+            <ul class="shot-grid" id="pv-shots" aria-label="Zrzuty ekranu"></ul>
+            <div class="center"><button class="btn btn-small" id="pv-shots-more" hidden>Pokaż więcej</button></div>
           </div>
         </div>
       </section>
@@ -314,6 +356,50 @@
             <ul class="mod-list" id="search-results" aria-label="Wyniki wyszukiwania"></ul>
             <div class="center"><button class="btn btn-small" id="btn-more" hidden>Więcej wyników</button></div>
             <p class="disclaimer">Wyniki i pliki pochodzą z Modrinth (modrinth.com). Mody tworzą niezależni autorzy — instaluj tylko te, którym ufasz. Wymagane zależności są dobierane automatycznie.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- RESOURCE PACKS / SHADERS of a profile -->
+      <section class="view" id="view-packs" aria-labelledby="packs-title" hidden>
+        <div class="panel wide">
+          <div class="view-head">
+            <button class="btn btn-ghost" id="packs-back" aria-label="Wróć do profilu"><i data-icon="back"></i> <span id="packs-back-label">Profil</span></button>
+            <h2 id="packs-title" tabindex="-1">Paczki zasobów</h2>
+            <div class="head-tools">
+              <button class="btn btn-small" id="packs-folder"><i data-icon="folder"></i> <span id="packs-folder-label">Folder</span></button>
+            </div>
+          </div>
+          <p class="muted" id="packs-sub"></p>
+          <p class="note-box" id="packs-shader-note" hidden></p>
+
+          <div class="tabs" role="tablist" aria-label="Paczki profilu">
+            <button class="tab" role="tab" id="ktab-installed" aria-controls="kpanel-installed" aria-selected="true">Zainstalowane <span id="packs-count"></span></button>
+            <button class="tab" role="tab" id="ktab-browse" aria-controls="kpanel-browse" aria-selected="false" tabindex="-1">Przeglądaj Modrinth</button>
+          </div>
+
+          <div role="tabpanel" id="kpanel-installed" aria-labelledby="ktab-installed">
+            <ul class="mod-list" id="packs-installed" aria-label="Zainstalowane paczki"></ul>
+          </div>
+
+          <div role="tabpanel" id="kpanel-browse" aria-labelledby="ktab-browse" hidden>
+            <form class="inline toolbar" id="packs-search-form" role="search">
+              <label class="sr-only" for="packs-query">Szukaj na Modrinth</label>
+              <input id="packs-query" type="search" placeholder="Szukaj na Modrinth…" autocomplete="off">
+              <label class="sr-only" for="packs-sort">Sortowanie</label>
+              <select id="packs-sort" class="sort-select">
+                <option value="relevance">Trafność</option>
+                <option value="downloads">Najpopularniejsze</option>
+                <option value="follows">Najczęściej obserwowane</option>
+                <option value="updated">Ostatnio zaktualizowane</option>
+                <option value="newest">Najnowsze</option>
+              </select>
+              <button class="btn btn-primary btn-small" type="submit">Szukaj</button>
+            </form>
+            <p class="hint" id="packs-msg" role="status" aria-live="polite"></p>
+            <ul class="mod-list" id="packs-results" aria-label="Wyniki wyszukiwania"></ul>
+            <div class="center"><button class="btn btn-small" id="packs-more" hidden>Więcej wyników</button></div>
+            <p class="disclaimer">Wyniki i pliki pochodzą z Modrinth (modrinth.com) i są sprawdzane sumami kontrolnymi. Pobierana jest tylko wersja zgodna z wersją gry profilu. Paczki tworzą niezależni autorzy.</p>
           </div>
         </div>
       </section>
@@ -410,6 +496,17 @@
                 <p class="hint">Zmiana zapisuje się od razu. Grafiki są pobierane z launchercontent.mojang.com (jak w oficjalnym launcherze),
                   przerabiane na pixel-art i trzymane w pamięci podręcznej launchera. Starsze wersje (przed 1.13) mają grafikę generowaną.</p>
               </fieldset>
+              <fieldset>
+                <legend>Powiadomienia</legend>
+                <div class="checks">
+                  <label><input type="checkbox" id="chk-notifications"> Powiadomienia systemowe, gdy launcher jest w tle</label>
+                </div>
+                <p class="hint">Gdy skończy się długie pobieranie plików gry albo gra zamknie się z błędem, a okno launchera nie jest aktywne. Zmiana zapisuje się od razu.</p>
+              </fieldset>
+              <fieldset>
+                <legend><i data-icon="keyboard"></i> Skróty klawiszowe</legend>
+                <dl class="shortcut-list" id="shortcut-list"></dl>
+              </fieldset>
             </div>
 
             <div role="tabpanel" id="spanel-perf" aria-labelledby="stab-perf" hidden>
@@ -504,6 +601,26 @@
       <button class="sb-btn" id="sb-log" aria-expanded="false" aria-controls="log-drawer"><i data-icon="log"></i> Log</button>
     </footer>
   </div>
+
+  <!-- Screenshot viewer -->
+  <dialog id="shot-dialog" class="dialog-wide dialog-xl shot-dialog" aria-labelledby="shot-title">
+    <div class="dialog-body">
+      <div class="shot-head">
+        <h2 id="shot-title">Zrzut ekranu</h2>
+        <span class="hint" id="shot-meta"></span>
+      </div>
+      <div class="shot-stage">
+        <button class="btn btn-icon shot-nav" id="shot-prev" aria-label="Poprzedni zrzut"><i data-icon="back"></i></button>
+        <img id="shot-img" alt="">
+        <button class="btn btn-icon shot-nav shot-next" id="shot-next" aria-label="Następny zrzut"><i data-icon="back"></i></button>
+      </div>
+      <div class="dialog-actions">
+        <button class="btn" id="shot-delete"><i data-icon="trash"></i> Usuń do kosza</button>
+        <button class="btn" id="shot-open"><i data-icon="open"></i> Otwórz w przeglądarce zdjęć</button>
+        <button class="btn btn-primary" id="shot-close">Zamknij</button>
+      </div>
+    </div>
+  </dialog>
 
   <!-- EULA dialog -->
   <dialog id="eula-dialog" aria-labelledby="eula-title" aria-describedby="eula-desc">

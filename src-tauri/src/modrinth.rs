@@ -111,6 +111,11 @@ pub fn search_facets(kind: LoaderKind, mc: &str) -> AppResult<String> {
 }
 
 pub async fn search(client: &reqwest::Client, query: &str, kind: LoaderKind, mc: &str, sort: &str, offset: u32) -> AppResult<SearchResult> {
+    search_with(client, query, search_facets(kind, mc)?, sort, offset).await
+}
+
+/// Search with ready-made facets (mods, resource packs, shaders).
+pub async fn search_with(client: &reqwest::Client, query: &str, facets: String, sort: &str, offset: u32) -> AppResult<SearchResult> {
     let index = match sort {
         "relevance" | "downloads" | "follows" | "newest" | "updated" => sort,
         _ => "relevance",
@@ -121,7 +126,7 @@ pub async fn search(client: &reqwest::Client, query: &str, kind: LoaderKind, mc:
         api_url(&["search"])?,
         &[
             ("query", q),
-            ("facets", search_facets(kind, mc)?),
+            ("facets", facets),
             ("index", index.to_string()),
             ("limit", PAGE_SIZE.to_string()),
             ("offset", offset.min(10_000).to_string()),

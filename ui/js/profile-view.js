@@ -1,5 +1,6 @@
 // One profile: banner with Play, overview (stats + launch settings + notes),
-// worlds with backups, and a shortcut to the mods view.
+// worlds with backups, add-ons (mods, resource packs, shaders) and a
+// screenshot gallery.
 
 import { call, errText, inTauri } from './api.js';
 import {
@@ -9,11 +10,13 @@ import {
 import { openMenu } from './menu.js';
 import { confirmDialog } from './dialogs.js';
 import { openModsView } from './mods-view.js';
+import { openPacksView } from './packs-view.js';
 import { icon, setIconText } from './icons.js';
 import { customIcon, chooseIcon, iconMenuItems } from './profile-icons.js';
 
 const $ = (id) => document.getElementById(id);
-const TABS = ['overview', 'worlds', 'mods'];
+const TABS = ['overview', 'worlds', 'mods', 'shots'];
+const SHOTS_PAGE = 48;
 
 const pv = {
   id: null,
@@ -22,14 +25,18 @@ const pv = {
   loading: false,
   busy: new Set(), // world folders / backup files with a running action
   shown: false, // details are refreshed each time the view is entered
+  shots: null, // from list_screenshots, loaded when the tab is opened
+  shotsShown: SHOTS_PAGE,
+  shotIndex: -1, // picture open in the viewer
 };
+const thumbs = new Map(); // "profile/name/modified" → data URL
 
 export function profileViewId() {
   return pv.id;
 }
 
 export function openProfileView(id, tab = 'overview') {
-  if (pv.id !== id) pv.details = null;
+  if (pv.id !== id) { pv.details = null; pv.shots = null; }
   pv.id = id;
   pv.tab = TABS.includes(tab) ? tab : 'overview';
   pv.shown = false;
@@ -65,6 +72,7 @@ function selectTab(name, focus = false) {
     $(`ppanel-${t}`).hidden = !on;
     if (on && focus) tab.focus();
   }
+  if (name === 'shots' && pv.shots === null && !pv.shotsLoading) loadShots();
 }
 
 for (const t of TABS) {
@@ -249,7 +257,14 @@ function renderWorlds(p) {
 function renderMods(p) {
   const d = pv.details;
   const modded = (p.loader?.kind || 'vanilla') !== 'vanilla';
-  $('pv-mod-count').textContent = d && modded ? `(${d.modsTotal})` : '';
+  $('pv-mod-count').textContent = d ? `(${(modded ? d.modsTotal : 0) + d.resourcepacks + d.shaderpacks})` : '';
+  $('pv-rp-text').textContent = d
+    ? `${d.resourcepacks ? `${d.resourcepacks} ${plural(d.resourcepacks, 'paczka', 'paczki', 'paczek')} w folderze.` : 'Brak paczek.'} Tekstury i dźwięki z Modrinth dla wersji ${p.versionId} — działają też bez modloadera.`
+    : 'Wczytywanie…';
+  const shaderMod = p.loader?.kind === 'forge' || p.loader?.kind === 'neoforge' ? 'Oculus' : 'Iris';
+  $('pv-sh-text').textContent = d
+    ? `${d.shaderpacks ? `${d.shaderpacks} ${plural(d.shaderpacks, 'shader', 'shadery', 'shaderów')} w folderze.` : 'Brak shaderów.'} ${modded ? `Wymagają moda ${shaderMod}.` : 'Wymagają modloadera i moda Iris lub Oculus.'}`
+    : 'Wczytywanie…';
   const btn = $('pv-open-mods');
   if (!modded) {
     $('pv-mods-text').textContent = 'Ten profil nie ma modloadera, więc nie obsługuje modów. Edytuj profil i wybierz Fabric, Quilt, Forge lub NeoForge.';
@@ -279,12 +294,160 @@ export function renderProfileView() {
   renderOverview(p);
   renderWorlds(p);
   renderMods(p);
+  renderShots(p);
   selectTab(pv.tab);
   if (!pv.shown) {
     pv.shown = true;
+    pv.shots = null;
     loadDetails();
   }
 }
+
+// ---------- screenshots ----------
+
+async function loadShots() {
+  const id = pv.id;
+  if (!id || !inTauri) { pv.shots = []; return; }
+  pv.shotsLoading = true;
+  try {
+    const list = await call('list_screenshots', { profileId: id });
+    if (id === pv.id) { pv.shots = list; pv.shotsShown = SHOTS_PAGE; }
+  } catch (e) {
+    if (id === pv.id) { pv.shots = []; toast(errText(e), 'error'); }
+  } finally {
+    pv.shotsLoading = false;
+    if (id === pv.id) renderProfileView();
+  }
+}
+
+const thumbKey = (s) => `${pv.id}/${s.name}/${s.modified}`;
+
+// Thumbnails are made one by one in the background as they scroll into view.
+const thumbQueue = [];
+let thumbsRunning = 0;
+function pumpThumbs() {
+  while (thumbsRunning < 3 && thumbQueue.length) {
+    const { profileId, shot, img } = thumbQueue.shift();
+    if (!img.isConnected) continue;
+    thumbsRunning++;
+    call('screenshot_thumb', { profileId, name: shot.name })
+      .then((url) => { thumbs.set(`${profileId}/${shot.name}/${shot.modified}`, url); img.src = url; img.classList.add('loaded'); })
+      .catch(() => img.classList.add('broken'))
+      .finally(() => { thumbsRunning--; pumpThumbs(); });
+  }
+}
+const thumbObserver = 'IntersectionObserver' in window ? new IntersectionObserver((entries) => {
+  for (const e of entries) {
+    if (!e.isIntersecting) continue;
+    thumbObserver.unobserve(e.target);
+    thumbQueue.push(e.target.thumbJob);
+    pumpThumbs();
+  }
+}, { rootMargin: '200px' }) : null;
+
+function shotDate(s) {
+  return s.modified ? new Date(s.modified * 1000) : null;
+}
+
+function renderShots(p) {
+  const list = pv.shots;
+  const count = list ? list.length : pv.details?.screenshots;
+  $('pv-shot-count').textContent = count != null ? `(${count}${list && list.length >= 500 ? '+' : ''})` : '';
+  $('pv-open-shots').dataset.profile = p.id;
+  const grid = $('pv-shots');
+  const more = $('pv-shots-more');
+  if (!list) {
+    grid.replaceChildren(el('li', { class: 'pv-empty' }, pv.tab === 'shots' ? 'Wczytywanie…' : ''));
+    more.hidden = true;
+    return;
+  }
+  if (!list.length) {
+    grid.replaceChildren(el('li', { class: 'pv-empty' }, 'Brak zrzutów ekranu. Naciśnij F2 w grze, a pojawią się tutaj.'));
+    more.hidden = true;
+    return;
+  }
+  const key = `${p.id}:${list.length}:${list[0].name}:${pv.shotsShown}`;
+  if (grid.dataset.key !== key) {
+    grid.dataset.key = key;
+    grid.replaceChildren(...list.slice(0, pv.shotsShown).map((s, i) => {
+      const img = el('img', { alt: '', decoding: 'async' });
+      const cached = thumbs.get(thumbKey(s));
+      if (cached) { img.src = cached; img.classList.add('loaded'); } else {
+        img.thumbJob = { profileId: p.id, shot: s, img };
+        if (thumbObserver) thumbObserver.observe(img); else { thumbQueue.push(img.thumbJob); pumpThumbs(); }
+      }
+      const d = shotDate(s);
+      return el('li', {},
+        el('button', { class: 'shot', type: 'button', 'aria-label': `Zrzut ${s.name}${d ? `, ${fmtAgo(d)}` : ''}`, onclick: () => openShot(i) },
+          img,
+          el('span', { class: 'shot-cap' }, d ? fmtAgo(d) : s.name)));
+    }));
+  }
+  more.hidden = pv.shotsShown >= list.length;
+}
+
+async function showShot(i) {
+  const list = pv.shots || [];
+  const s = list[i];
+  if (!s) return;
+  pv.shotIndex = i;
+  const img = $('shot-img');
+  const d = shotDate(s);
+  $('shot-title').textContent = s.name;
+  $('shot-meta').textContent = [d ? d.toLocaleString('pl-PL') : '', fmtBytes(s.size), `${i + 1} z ${list.length}`].filter(Boolean).join(' · ');
+  $('shot-prev').disabled = i <= 0;
+  $('shot-next').disabled = i >= list.length - 1;
+  img.alt = `Zrzut ekranu ${s.name}`;
+  img.src = thumbs.get(thumbKey(s)) || '';
+  img.classList.add('loading');
+  const profileId = pv.id;
+  try {
+    const url = await call('screenshot_preview', { profileId, name: s.name });
+    if (pv.shotIndex === i && pv.id === profileId) img.src = url;
+  } catch (e) {
+    if (pv.shotIndex === i) toast(errText(e), 'error');
+  } finally {
+    if (pv.shotIndex === i) img.classList.remove('loading');
+  }
+}
+
+function openShot(i) {
+  const dlg = $('shot-dialog');
+  if (!dlg.open) dlg.showModal();
+  showShot(i);
+}
+
+async function deleteShot() {
+  const s = pv.shots?.[pv.shotIndex];
+  if (!s) return;
+  const ok = await confirmDialog(`Usunąć zrzut „${s.name}”?`, 'Plik zostanie przeniesiony do kosza systemowego.', 'Przenieś do kosza');
+  if (!ok) return;
+  try {
+    await call('delete_screenshot', { profileId: pv.id, name: s.name });
+    pv.shots.splice(pv.shotIndex, 1);
+    thumbs.delete(thumbKey(s));
+    toast('Zrzut przeniesiono do kosza.');
+    if (!pv.shots.length) $('shot-dialog').close();
+    else showShot(Math.min(pv.shotIndex, pv.shots.length - 1));
+  } catch (e) { toast(errText(e), 'error'); }
+  $('pv-shots').dataset.key = '';
+  renderProfileView();
+}
+
+$('pv-shots-more').addEventListener('click', () => { pv.shotsShown += SHOTS_PAGE; renderProfileView(); });
+$('shot-prev').addEventListener('click', () => showShot(pv.shotIndex - 1));
+$('shot-next').addEventListener('click', () => showShot(pv.shotIndex + 1));
+$('shot-close').addEventListener('click', () => $('shot-dialog').close());
+$('shot-delete').addEventListener('click', deleteShot);
+$('shot-open').addEventListener('click', () => {
+  const s = pv.shots?.[pv.shotIndex];
+  if (s) call('open_screenshot', { profileId: pv.id, name: s.name }).catch((e) => toast(errText(e), 'error'));
+});
+$('shot-dialog').addEventListener('keydown', (ev) => {
+  if (ev.key === 'ArrowLeft' && pv.shotIndex > 0) { ev.preventDefault(); showShot(pv.shotIndex - 1); }
+  if (ev.key === 'ArrowRight' && pv.shotIndex < (pv.shots?.length || 0) - 1) { ev.preventDefault(); showShot(pv.shotIndex + 1); }
+});
+$('shot-dialog').addEventListener('close', () => { pv.shotIndex = -1; $('shot-img').src = ''; });
 
 $('pv-edit').addEventListener('click', () => { const p = current(); if (p) editProfile(p); });
 $('pv-folders').addEventListener('click', (ev) => { const p = current(); if (p) profileFolderMenu(ev.currentTarget, p); });
@@ -309,3 +472,5 @@ $('pv-open-mods').addEventListener('click', () => {
   if ((p.loader?.kind || 'vanilla') === 'vanilla') editProfile(p);
   else openModsView(p, 'profile');
 });
+$('pv-open-rp').addEventListener('click', () => { const p = current(); if (p) openPacksView(p, 'resourcepack'); });
+$('pv-open-sh').addEventListener('click', () => { const p = current(); if (p) openPacksView(p, 'shader'); });

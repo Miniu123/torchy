@@ -1,0 +1,3 @@
+# Skopiuj do ms-client-id.txt i wpisz swój Application (client) ID z Microsoft Entra.
+# ms-client-id.txt jest w .gitignore, ten przykład jest w repozytorium.
+00000000-0000-0000-0000-000000000000

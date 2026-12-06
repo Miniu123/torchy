@@ -11,6 +11,7 @@
     "windows": [
       {
         "title": "Torchy • Java Edition",
+        "decorations": false,
         "width": 1280,
         "height": 800,
         "minWidth": 820,

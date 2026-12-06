@@ -21,6 +21,9 @@ kontrolne, brak trybu offline/cracked, żadnych cudzych client ID ani tokenów, 
 - **Grafiki wersji z ogłoszeń Mojang** (launchercontent.mojang.com) przerabiane na pixel-art, z wyłącznikiem w Ustawieniach.
 - **Własne ikony profili** z pliku (obraz dekodowany i zapisywany od nowa jako PNG 128×128).
 - Przełącznik włącz/wyłącz przy modach, menu z ikonami i wyróżnionym „Usuń”, szersze listy rozwijane, krótsze opisy.
+- **Paczki zasobów i shadery z Modrinth** (strona profilu → Dodatki), **galeria zrzutów ekranu**, **powiadomienia
+  systemowe** w tle, **skróty klawiszowe** z listą w Ustawieniach, **nocne okładki** wersji i profili.
+- **Tryb Torchy**: przełącznik pod PLAY (WKRÓTCE), na razie bez działania.
 
 ## P0 — przed pierwszym wydaniem
 
@@ -37,7 +40,6 @@ kontrolne, brak trybu offline/cracked, żadnych cudzych client ID ani tokenów, 
 
 - **Eksport profilu do `.mrpack`**: lista modów zainstalowanych z Modrinth (adresy CDN + sumy SHA-1/SHA-512) i wybrane
   foldery (`config`, `resourcepacks`…) jako `overrides/`, bez światów i danych konta.
-- **Paczki zasobów i shadery z Modrinth** — ta sama ścieżka co mody (sprawdzanie wersji gry, sumy SHA-512), osobne zakładki.
 - **Lista serwerów** (demo Multiplayer zostało usunięte; wróci tylko z prawdziwymi danymi): odczyt `servers.dat` profilu (lokalny plik NBT) i opcjonalnie ping
   serwera (Server List Ping), bez własnych usług i bez wysyłania danych gdzie indziej.
 - **Podgląd skórki** na stronie konta: tekstura z oficjalnego profilu Minecraft (`textures.minecraft.net`),
@@ -45,12 +47,12 @@ kontrolne, brak trybu offline/cracked, żadnych cudzych client ID ani tokenów, 
 - **Sprzątanie miejsca**: lista nieużywanych wersji, bibliotek i instalatorów modloaderów z rozmiarem i usuwaniem do kosza.
 - **Spójny język interfejsu**: dziś mieszanka PL/EN (menu główne po angielsku jak na projekcie). Docelowo pliki
   tłumaczeń PL i EN oraz wybór języka w Ustawieniach.
-- **Skróty klawiszowe** (np. Ctrl+N nowy profil, Ctrl+L log, Ctrl+, ustawienia) z listą w Ustawieniach.
-- **Powiadomienie systemowe** o zakończeniu pobierania lub awarii gry, gdy okno jest w tle.
-- **Galeria zrzutów ekranu** profilu (miniatury z `screenshots/`, otwieranie i usuwanie do kosza).
 
 ## P2 — większe funkcje
 
+- **Paczka Torchy („Tryb Torchy”)**: własna paczka modów do PvP i nie tylko. Tylko otwarte, sprawdzalne mody bez
+  nieuczciwej przewagi (żadnych X-ray, autoclickerów itp.), pobierane z Modrinth z sumami kontrolnymi; przełącznik
+  pod PLAY już zapamiętuje wybór.
 - **CurseForge**: wymaga klucza API od CurseForge. Klucza nie można wpisać w kod; potrzebny własny serwer pośredniczący
   albo klucz wpisywany przez użytkownika. Pobieranie tylko plików, które autor pozwolił udostępniać przez API.
 - **Kilka kont Microsoft** z przełączaniem (każde konto osobno w magazynie sekretów).

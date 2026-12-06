@@ -8,7 +8,7 @@ Wieloplatformowy launcher do **Minecraft: Java Edition** (Windows, macOS, Linux)
 
 ### Działa (zweryfikowane)
 
-- **Wygląd**: nocny motyw „cozy & PvP”: granatowe niebo z gwiazdami i księżycem, ognisko i miecz na krawędziach, bursztynowe akcenty pochodni i karmazynowe akcenty walki (animacje wyłączają się przy „ogranicz ruch”).
+- **Wygląd**: nocny motyw „cozy & PvP”: granatowe niebo z gwiazdami i księżycem, ognisko i miecz na krawędziach, bursztynowe akcenty pochodni i karmazynowe akcenty walki (animacje wyłączają się przy „ogranicz ruch”). Generowane okładki wersji i profili też są nocne: gwiazdy, księżyc, światła w oknach i świetliki. Własny pasek tytułu (minimalizuj / maksymalizuj / zamknij) i płynne przewijanie list wersji.
 - **Interfejs**: górny pasek na każdym ekranie (logo TORCHY z pochodnią / FOR JAVA EDITION, Start, Profile, Cosmetics, Ustawienia, konto),
   na starcie kafelki wersji głównych gry (wybór wersji), a obok panel **GRAJ**: przycisk **PLAY** z wersją, nazwą profilu i modloaderem, podwersje wybranej wersji głównej oraz profile wybranej podwersji; przycisk ⋯ otwiera zarządzanie profilami tej wersji; pasek statusu (wersja launchera,
   wersja gry, stan logowania, profil, log). Animacje wejścia widoków, okien i list (wyłączane przez systemowe „ogranicz ruch”).
@@ -30,6 +30,16 @@ Wieloplatformowy launcher do **Minecraft: Java Edition** (Windows, macOS, Linux)
   (istniejący świat nigdy nie jest nadpisywany) i usuwa światy oraz kopie do kosza.
 - **Szybkie otwieranie folderów**: menu „📁 Folder” przy każdym profilu (profil, mods, saves, resourcepacks, shaderpacks,
   config, screenshots, logs, crash-reports) oraz foldery wspólne (dane gry, wszystkie profile, launcher).
+- **Paczki zasobów i shadery z Modrinth** (strona profilu → Dodatki): wyszukiwanie tylko wersji dla wersji gry profilu,
+  pobieranie z cdn.modrinth.com z weryfikacją SHA-1 i SHA-512 do `resourcepacks/` lub `shaderpacks/`, nowsza wersja
+  zastępuje starszą, usuwanie do kosza; paczki wrzucone ręcznie też są widoczne. Paczki zasobów działają też bez modloadera,
+  przy shaderach launcher przypomina o Iris (Fabric/Quilt) lub Oculus (Forge/NeoForge).
+- **Galeria zrzutów ekranu** (strona profilu → Zrzuty ekranu): miniatury z `screenshots/` (pamięć podręczna w
+  `.torchy-thumbs/` profilu), podgląd w oknie ze strzałkami, otwieranie w systemowej przeglądarce zdjęć, usuwanie do kosza.
+- **Powiadomienia systemowe**, gdy okno launchera jest w tle: koniec długiego pobierania, błąd przygotowania i gra
+  zamknięta z błędem. Wyłącznik w Ustawieniach → Gra.
+- **Skróty klawiszowe**: Enter (Graj na ekranie Start), Ctrl+N (nowy profil), Ctrl+L (log), Ctrl+, (ustawienia),
+  Ctrl+1–4 (sekcje), Esc (wstecz). Lista w Ustawieniach → Gra.
 - **Mody z Modrinth** (profile z Fabric/Quilt/Forge/NeoForge, przycisk „Mody”). Wyszukiwanie zgodne z wersją gry
   i modloaderem profilu (profile Quilt widzą też mody Fabric). Przed instalacją pokazuje się plan z **automatycznie
   dobranymi wymaganymi zależnościami**. Pliki są weryfikowane SHA-1 i SHA-512. Zainstalowane mody można włączać, wyłączać
@@ -47,7 +57,7 @@ Wieloplatformowy launcher do **Minecraft: Java Edition** (Windows, macOS, Linux)
 - **Ustawienia**: katalog gry (wybór lub domyślny dla systemu), Java (oficjalna od Mojang lub własna), RAM min/max z bezpiecznymi
   wartościami domyślnymi 512/2048 MB, dodatkowe argumenty JVM z blokadą niebezpiecznych opcji, client ID.
   Zapis, przywrócenie domyślnych, usunięcie wszystkich danych launchera.
-- **Testy**: 49 testów jednostkowych oraz testy na żywych danych (metadane 26.3, 1.12.2, 1.7.10, indeks Javy
+- **Testy**: 76 testów jednostkowych oraz testy na żywych danych (metadane 26.3, 1.12.2, 1.7.10, indeks Javy
   i rozwiązywanie wszystkich modloaderów — bez pobierania plików gry Minecraft).
 - Aplikacja kompiluje się bez ostrzeżeń i startuje na Linuksie (CachyOS, WebKitGTK 2.54). UI komunikuje się z backendem,
   co potwierdza połączenie z `piston-meta.mojang.com` zaraz po starcie.
@@ -73,12 +83,15 @@ Te elementy wymagają skonfigurowanego i zatwierdzonego client ID (patrz niżej)
 ### Demonstracyjne (wyraźnie oznaczone w UI etykietą DEMO)
 
 - **Cosmetics**: przykładowe, nieaktywne kosmetyki. Nic nie zmieniają w grze i nie wymagają serwera.
+- **Tryb Torchy** (przełącznik pod PLAY, oznaczony „WKRÓTCE”, domyślnie włączony): miejsce na przyszłą paczkę Torchy
+  do PvP i nie tylko. Na razie launcher tylko zapamiętuje ustawienie i nic nie zmienia w grze.
 
 ### Nie zaimplementowane
 
 - Automatyczna aktualizacja samego launchera (opis bezpiecznej konfiguracji niżej).
 - Anulowanie pobierania w trakcie, kilka gier naraz.
-- CurseForge (wymaga klucza API od CurseForge), eksport profilu do `.mrpack`, paczki zasobów i shadery z Modrinth.
+- CurseForge (wymaga klucza API od CurseForge), eksport profilu do `.mrpack`.
+- Paczka Torchy dla „Trybu Torchy” (przełącznik już jest, sama paczka jeszcze nie).
 
 Priorytety dalszych prac: [docs/ROADMAP.md](docs/ROADMAP.md).
 
@@ -173,7 +186,10 @@ cd src-tauri
 cargo run
 ```
 
-Z client ID ze zmiennej środowiskowej (Linux/macOS):
+Client ID najprościej wbudować przy kompilacji: skopiuj `src-tauri/ms-client-id.example.txt` do
+`src-tauri/ms-client-id.txt` (plik jest w `.gitignore`) i wpisz swój GUID — wtedy nie trzeba nic ustawiać w Settings.
+
+Albo podaj client ID w zmiennej środowiskowej (Linux/macOS):
 
 ```bash
 cd src-tauri && TORCHY_MS_CLIENT_ID=00000000-0000-0000-0000-000000000000 cargo run
@@ -274,7 +290,9 @@ Ikona „Brak (vanilla)” jest własna — launcher nie używa grafik Mojang.
   a gdy ich używasz, także z serwerami modloaderów i Modrinth. Modrinth dostaje tylko zapytanie wyszukiwania, wersję gry i modloader.
 - **WebView prawie bez sieci**: ścisłe CSP (`default-src 'self'`, brak inline scriptów i stylów). Jedyny wyjątek to obrazki ikon modów z `cdn.modrinth.com`. Cały ruch sieciowy obsługuje Rust,
   a strony zewnętrzne otwierane są tylko w przeglądarce systemowej i tylko z ustalonej listy.
-- **Żadnych sekretów w kodzie**: nie ma wbudowanego client ID ani kluczy. Client ID nie jest sekretem.
+- **Żadnych sekretów w kodzie**: w repozytorium nie ma client ID ani kluczy. Client ID nie jest sekretem; lokalne
+  buildy mogą go wbudować z pliku `src-tauri/ms-client-id.txt`, który jest w `.gitignore` (w programie zapisany
+  zakodowany, żeby nie był zwykłym tekstem).
 - Launcher nie zawiera funkcji omijających zabezpieczenia ani dających przewagę na serwerach.
 
 ## Struktura
@@ -289,6 +307,8 @@ src-tauri/src/
   profiles.rs          profile: zapis, walidacja, duplikowanie, czas gry, usuwanie do kosza
   profile_files.rs     zawartość profilu: rozmiar, światy, kopie zapasowe .zip i ich przywracanie
   modrinth.rs mods.rs  API Modrinth, plan zależności, instalacja/aktualizacja/wyłączanie modów
+  packs.rs             paczki zasobów i shadery z Modrinth (wersja gry, SHA-1 + SHA-512)
+  screenshots.rs       galeria zrzutów ekranu: lista, miniatury JPEG z pamięcią podręczną, kosz
   mrpack.rs            import paczek Modrinth (.mrpack): walidacja, pobieranie, overrides
   profile_icon.rs      własne ikony profili: dekodowanie, kadrowanie, zapis PNG 128×128
   version_art.rs       grafiki wersji z ogłoszeń Mojang przerabiane na pixel-art (z pamięcią podręczną)

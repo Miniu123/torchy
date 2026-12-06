@@ -1,9 +1,16 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Minimal permissions for the main window: core events only. Opening URLs and folder dialogs happen in Rust commands with their own validation.",
-  "windows": ["main"],
+  "description": "Minimal permissions for the main window: core events plus the custom title bar (drag, minimise, maximise, close). Opening URLs and folder dialogs happen in Rust commands with their own validation.",
+  "windows": [
+    "main"
+  ],
   "permissions": [
-    "core:default"
+    "core:default",
+    "core:window:allow-start-dragging",
+    "core:window:allow-minimize",
+    "core:window:allow-toggle-maximize",
+    "core:window:allow-is-maximized",
+    "core:window:allow-close"
   ]
 }

@@ -12,6 +12,9 @@ import { openProfileView, renderProfileView, profileViewId } from './profile-vie
 import { importPack } from './pack-import.js';
 import { customIcon, iconMenuItems } from './profile-icons.js';
 import { versionArt, resetVersionArt, updateName } from './version-art.js';
+import { setupWindowControls } from './window-controls.js';
+import { setupSmoothScroll } from './smooth-scroll.js';
+import { setupShortcuts, renderShortcutList } from './shortcuts.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -214,7 +217,7 @@ $('btn-setup-chip').addEventListener('click', openSetup);
 
 // ---------- navigation ----------
 
-const VIEWS = ['home', 'play', 'profile', 'mods', 'cosmetics', 'settings'];
+const VIEWS = ['home', 'play', 'profile', 'mods', 'packs', 'cosmetics', 'settings'];
 
 /** Let lists inside `node` play their entrance animation once (see .entering in CSS). */
 function markEntering(node) {
@@ -270,6 +273,9 @@ document.addEventListener('keydown', (ev) => {
   if (state.view === 'mods') {
     ev.preventDefault();
     go(state.modsReturn || 'play');
+  } else if (state.view === 'packs') {
+    ev.preventDefault();
+    go('profile');
   } else if (state.view === 'profile') {
     ev.preventDefault();
     go('play');
@@ -750,6 +756,9 @@ function renderHome() {
   $('home-play-icon').replaceChildren(...(shown ? profileIcon(shown) : [icon('play')]));
   $('home-play-icon').classList.toggle('empty', !shown);
   renderSubVersions(choice);
+  const tm = $('chk-torchy-mode');
+  tm.checked = state.settings?.torchyMode !== false;
+  tm.disabled = state.preparing;
 
   const dot = $('home-dot');
   const status = $('home-status');
@@ -860,12 +869,13 @@ async function createAndPlay(version) {
 }
 
 $('pp-manage').addEventListener('click', () => { const c = homeChoice(); if (c) manageVersion(c.group); });
-$('btn-home-play').addEventListener('click', () => {
+function homePlay() {
   const c = homeChoice();
   if (!c) return;
   if (c.profile) play(c.profile.id);
   else createAndPlay(c.version);
-});
+}
+$('btn-home-play').addEventListener('click', homePlay);
 
 function renderStatusbar() {
   const p = activeProfile();
@@ -885,12 +895,13 @@ function renderSettingsBoxes() {
   $('client-id-source').textContent = !state.settings?.msClientId && src === 'environment'
     ? ' Obecnie używany jest identyfikator ze zmiennej środowiskowej TORCHY_MS_CLIENT_ID.'
     : !state.settings?.msClientId && src === 'buildTime'
-      ? ' Obecnie używany jest identyfikator wbudowany podczas kompilacji.'
+      ? ' Obecnie używany jest identyfikator wbudowany w launcher (plik src-tauri/ms-client-id.txt przy kompilacji) — pole możesz zostawić puste.'
       : '';
   $('chk-snapshots').checked = Boolean(state.settings?.showSnapshots);
   $('chk-historical').checked = Boolean(state.settings?.showHistorical);
   $('chk-version-art').checked = state.settings?.versionArt !== false;
-  for (const id of ['btn-save', 'btn-reset', 'btn-delete-all', 'btn-pick-dir', 'btn-default-dir', 'btn-pick-java', 'btn-auto-java', 'chk-snapshots', 'chk-historical', 'chk-version-art']) {
+  $('chk-notifications').checked = state.settings?.notifications !== false;
+  for (const id of ['btn-save', 'btn-reset', 'btn-delete-all', 'btn-pick-dir', 'btn-default-dir', 'btn-pick-java', 'btn-auto-java', 'chk-snapshots', 'chk-historical', 'chk-version-art', 'chk-notifications']) {
     $(id).disabled = state.preparing;
   }
 }
@@ -1355,6 +1366,27 @@ $('settings-form').addEventListener('submit', async (ev) => {
   renderAll();
 });
 
+$('chk-notifications').addEventListener('change', async (e) => {
+  try {
+    await saveSettings({ notifications: e.target.checked });
+    toast(e.target.checked ? 'Zapisano: powiadomienia włączone.' : 'Zapisano: powiadomienia wyłączone.', 'info', 3000);
+  } catch (err) {
+    e.target.checked = !e.target.checked;
+    toast(errText(err), 'error');
+  }
+});
+
+// Placeholder: the Torchy pack (PvP and more) is not ready, the switch is only remembered.
+$('chk-torchy-mode').addEventListener('change', async (e) => {
+  try {
+    await saveSettings({ torchyMode: e.target.checked });
+    toast(e.target.checked ? 'Tryb Torchy włączony. Paczka jest w przygotowaniu, na razie nic się nie zmienia.' : 'Tryb Torchy wyłączony.', 'info', 3500);
+  } catch (err) {
+    e.target.checked = !e.target.checked;
+    toast(errText(err), 'error');
+  }
+});
+
 $('chk-version-art').addEventListener('change', async (e) => {
   try {
     await saveSettings({ versionArt: e.target.checked });
@@ -1448,6 +1480,19 @@ on(EV.game, (g) => {
 // ---------- start ----------
 
 async function init() {
+  setupWindowControls();
+  setupSmoothScroll();
+  renderShortcutList($('shortcut-list'));
+  setupShortcuts({
+    canPlay: () => state.view === 'home' && !$('btn-home-play').disabled,
+    play: homePlay,
+    newProfile: () => { if (!state.preparing) newProfile(); },
+    log: () => setLogOpen($('log-drawer').hidden, true),
+    settings: () => go('settings'),
+    home: () => go('home'),
+    profiles: () => go('play'),
+    cosmetics: () => go('cosmetics'),
+  });
   if (!inTauri) {
     $('home-status').textContent = 'PODGLĄD BEZ TAURI';
     toast('To jest podgląd interfejsu poza aplikacją — funkcje launchera działają tylko w Torchy (Tauri).', 'warn', 0);

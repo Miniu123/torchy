@@ -36,6 +36,12 @@ pub struct Settings {
     pub java_path: Option<PathBuf>,
     /// Azure application (client) ID. `None` → environment / build-time value.
     pub ms_client_id: Option<String>,
+    /// "Torchy mode" switch next to PLAY. Reserved for the future Torchy mod
+    /// pack; for now it is only remembered and changes nothing.
+    pub torchy_mode: bool,
+    /// System notifications (download finished, game crashed) while the
+    /// launcher window is in the background.
+    pub notifications: bool,
 }
 
 impl Default for Settings {
@@ -52,6 +58,8 @@ impl Default for Settings {
             jvm_args: String::new(),
             java_path: None,
             ms_client_id: None,
+            torchy_mode: true,
+            notifications: true,
         }
     }
 }
@@ -98,7 +106,7 @@ impl Settings {
         }
     }
 
-    /// Settings → `TORCHY_MS_CLIENT_ID` at runtime → `TORCHY_MS_CLIENT_ID` at build time.
+    /// Settings → `TORCHY_MS_CLIENT_ID` at runtime → built in at compile time (see build.rs).
     pub fn effective_client_id(&self) -> Option<(String, ClientIdSource)> {
         if let Some(id) = self.ms_client_id.as_ref().filter(|s| !s.trim().is_empty()) {
             return Some((id.trim().to_string(), ClientIdSource::Settings));
@@ -108,13 +116,27 @@ impl Settings {
                 return Some((id, ClientIdSource::Environment));
             }
         }
-        if let Some(id) = option_env!("TORCHY_MS_CLIENT_ID") {
-            if validate_client_id(id).is_ok() {
-                return Some((id.to_string(), ClientIdSource::BuildTime));
-            }
+        if let Some(id) = builtin_client_id() {
+            return Some((id, ClientIdSource::BuildTime));
         }
         None
     }
+}
+
+/// Client ID built in by `build.rs` (from the git-ignored `ms-client-id.txt`),
+/// stored XOR-ed so it is not a plain string in the binary.
+mod builtin {
+    include!(concat!(env!("OUT_DIR"), "/builtin_client_id.rs"));
+}
+
+fn builtin_client_id() -> Option<String> {
+    if builtin::DATA.is_empty() || builtin::DATA.len() != builtin::KEY.len() {
+        return None;
+    }
+    // black_box keeps the optimiser from folding the decoded text back into the binary.
+    let key = std::hint::black_box(builtin::KEY);
+    let id: String = builtin::DATA.iter().zip(key).map(|(d, k)| (d ^ k) as char).collect();
+    validate_client_id(&id).is_ok().then_some(id)
 }
 
 #[derive(Debug, Clone, Copy, Serialize, PartialEq, Eq)]
@@ -296,6 +318,15 @@ pub fn remove_if_exists(path: &Path) -> AppResult<()> {
 
 #[cfg(test)]
 mod tests {
+
+    #[test]
+    fn builtin_client_id_decodes_to_a_guid() {
+        // Empty in builds without ms-client-id.txt; otherwise it must decode cleanly.
+        if !builtin::DATA.is_empty() {
+            assert!(builtin_client_id().is_some());
+        }
+    }
+
     use super::*;
 
     #[test]

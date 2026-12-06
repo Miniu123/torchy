@@ -74,40 +74,62 @@ function heights(rand, w, base, amp, freq) {
   return out;
 }
 
+/** Mark a colour as a light source: at night it is redrawn at full brightness
+ *  (with a soft halo) after the scene has been darkened. */
+const lit = (c) => Object.assign(c, { lit: true });
+const NIGHT = [12, 18, 46];
+
 function paint(key, w, h, theme) {
   const t = THEMES[theme] || THEMES[themeFor(key)];
   const rand = rng(hash(`${key}:${w}x${h}`));
   const px = new Uint8ClampedArray(w * h * 4);
+  // Day landscapes are drawn as night scenes (the launcher's night theme):
+  // themes that are already dark (stars, lava, caves) stay as they are.
+  const night = !t.stars && !t.lava && !t.crystals;
+  const sky = new Uint8Array(w * h); // 1 = still plain sky (not darkened later)
+  let skyPhase = true;
+  const lights = [];
   const set = (x, y, c, a = 1) => {
     if (x < 0 || y < 0 || x >= w || y >= h) return;
+    sky[y * w + x] = skyPhase ? 1 : 0;
     const i = (y * w + x) * 4;
     if (a >= 1) { px[i] = c[0]; px[i + 1] = c[1]; px[i + 2] = c[2]; } else {
       px[i] = px[i] + (c[0] - px[i]) * a; px[i + 1] = px[i + 1] + (c[1] - px[i + 1]) * a; px[i + 2] = px[i + 2] + (c[2] - px[i + 2]) * a;
     }
     px[i + 3] = 255;
   };
-  const rect = (x0, y0, rw, rh, c, a) => { for (let y = y0; y < y0 + rh; y++) for (let x = x0; x < x0 + rw; x++) set(x, y, c, a); };
+  const rect = (x0, y0, rw, rh, c, a) => { if (c.lit && night && !skyPhase && a === undefined) lights.push([x0, y0, rw, rh, c]); for (let y = y0; y < y0 + rh; y++) for (let x = x0; x < x0 + rw; x++) set(x, y, c, a); };
   const s = Math.max(1, Math.round(h / 52)); // block size grows with the canvas
 
   // Sky in hard bands.
-  const skyA = hex(t.sky[0]); const skyB = hex(t.sky[1]);
+  let skyA = hex(t.sky[0]); let skyB = hex(t.sky[1]);
+  if (night) { skyA = mix(skyA, [4, 6, 20], 0.86); skyB = mix(skyB, [34, 42, 84], 0.74); }
   const bands = 7;
   for (let y = 0; y < h; y++) {
     const band = Math.min(bands - 1, Math.floor((y / (h * 0.75)) * bands));
     const c = mix(skyA, skyB, band / (bands - 1));
     for (let x = 0; x < w; x++) set(x, y, c);
   }
-  if (t.stars) for (let i = 0; i < (w * h) / 60; i++) set(Math.floor(rand() * w), Math.floor(rand() * h * 0.6), [255, 255, 240], 0.5 + rand() * 0.5);
+  if (t.stars || night) {
+    const n = (w * h) / (night ? 140 : 60);
+    for (let i = 0; i < n; i++) set(Math.floor(rand() * w), Math.floor(rand() * h * (night ? 0.5 : 0.6)), [255, 255, 240], 0.4 + rand() * 0.6);
+  }
   const orbX = Math.floor(w * (0.15 + rand() * 0.6)); const orbY = Math.floor(h * (0.08 + rand() * 0.12));
-  if (t.sun) { rect(orbX - s, orbY - s, 6 * s, 6 * s, [255, 244, 190], 0.35); rect(orbX, orbY, 4 * s, 4 * s, [255, 250, 215]); }
-  if (t.moon) { rect(orbX, orbY, 4 * s, 4 * s, [236, 236, 250]); rect(orbX + s, orbY + s, s, s, [200, 200, 220]); }
+  if (t.sun && !night) { rect(orbX - s, orbY - s, 6 * s, 6 * s, [255, 244, 190], 0.35); rect(orbX, orbY, 4 * s, 4 * s, [255, 250, 215]); }
+  if (t.moon || night) {
+    if (night) { rect(orbX - 2 * s, orbY - 2 * s, 8 * s, 8 * s, [190, 200, 255], 0.07); rect(orbX - s, orbY - s, 6 * s, 6 * s, [210, 215, 255], 0.12); }
+    rect(orbX, orbY, 4 * s, 4 * s, [236, 236, 250]); rect(orbX + s, orbY + s, s, s, [200, 200, 220]);
+    if (night) rect(orbX + 2 * s, orbY + 2 * s, s, s, [214, 214, 232]);
+  }
   if (t.clouds) {
+    const cc = night ? [92, 102, 146] : [255, 255, 255]; const ca = night ? 0.45 : 0.75;
     for (let i = 0; i < 3 + Math.floor(rand() * 3); i++) {
       const cx = Math.floor(rand() * w); const cy = Math.floor(h * (0.05 + rand() * 0.3)); const cw = (4 + Math.floor(rand() * 8)) * s;
-      rect(cx, cy, cw, s, [255, 255, 255], 0.75);
-      rect(cx + s, cy - s, cw - 3 * s, s, [255, 255, 255], 0.75);
+      rect(cx, cy, cw, s, cc, ca);
+      rect(cx + s, cy - s, cw - 3 * s, s, cc, ca);
     }
   }
+  skyPhase = false;
 
   // Background layers.
   const sky0 = mix(skyA, skyB, 0.8);
@@ -204,7 +226,7 @@ function paint(key, w, h, theme) {
     const g = Math.min(...ground.slice(bx, bx + bw));
     rect(bx, g - bh, bw, bh, [196, 106, 60]);
     rect(bx, g - bh, bw, s, [79, 165, 138]);
-    for (let yy = g - bh + 3 * s; yy < g - s; yy += 4 * s) for (let xx = bx + 2 * s; xx < bx + bw - s; xx += 4 * s) rect(xx, yy, 2 * s, 2 * s, [92, 58, 40]);
+    for (let yy = g - bh + 3 * s; yy < g - s; yy += 4 * s) for (let xx = bx + 2 * s; xx < bx + bw - s; xx += 4 * s) rect(xx, yy, 2 * s, 2 * s, night && rand() < 0.6 ? lit([255, 196, 104]) : [92, 58, 40]);
     rect(bx + bw / 2 - s | 0, g - 4 * s, 2 * s, 4 * s, [60, 40, 30]);
     for (let x = bx; x < bx + bw; x++) for (let y = g; y < g + s; y++) set(x, y, [120, 120, 125]);
   }
@@ -215,11 +237,30 @@ function paint(key, w, h, theme) {
       const g = Math.min(...ground.slice(bx, bx + bw));
       rect(bx, g - 5 * s, bw, 5 * s, [150, 110, 70]);
       for (let i = 0; i < 3; i++) rect(bx - s + i * s, g - (6 + i) * s, bw + 2 * s - 2 * i * s, s, [90, 60, 40]);
-      rect(bx + 2 * s, g - 3 * s, 2 * s, 2 * s, [255, 210, 110]);
+      rect(bx + 2 * s, g - 3 * s, 2 * s, 2 * s, lit([255, 210, 110]));
       rect(bx + 5 * s, g - 3 * s, s, 3 * s, [70, 45, 30]);
     }
   }
   if (hero) drawHero(hero, { w, h, s, set, rect, rand, ground, waterLevel, water: t.water ? hex(t.water) : null, portrait });
+  if (night) {
+    // Moonlight: darken and cool everything that is not sky, then light the lamps.
+    for (let p = 0; p < w * h; p++) {
+      if (sky[p]) continue;
+      const i = p * 4;
+      px[i] += (NIGHT[0] - px[i]) * 0.58; px[i + 1] += (NIGHT[1] - px[i + 1]) * 0.58; px[i + 2] += (NIGHT[2] - px[i + 2]) * 0.56;
+    }
+    for (const [x0, y0, rw, rh, c] of lights) rect(x0 - s, y0 - s, rw + 2 * s, rh + 2 * s, c, 0.14);
+    for (const [x0, y0, rw, rh, c] of lights) rect(x0, y0, rw, rh, c, 1);
+    // Fireflies over grass and trees.
+    if (t.tree || t.flowers) {
+      for (let i = 0; i < w / (10 * s); i++) {
+        const x = Math.floor(rand() * w); const y = surface(x) - Math.floor((1 + rand() * 6) * s);
+        if (!dry(x)) continue;
+        rect(x - s, y - s, 3 * s, 3 * s, [220, 255, 120], 0.12);
+        set(x, y, [236, 255, 150]);
+      }
+    }
+  }
   return new ImageData(px, w, h);
 }
 
@@ -238,7 +279,7 @@ function drawHero(kind, { w, h, s, set, rect, rand, ground, waterLevel, water, p
     R(x0, g - 11 * q, bw, 10, wall);
     for (let i = 0; i <= bw; i += 5) R(x0 + i * q, g - 11 * q, 1, 10, trim);
     R(x0, g - 6 * q, bw, 1, trim);
-    for (let i = 2; i < bw - 1; i += 5) { R(x0 + i * q, g - 9 * q, 2, 2, [255, 206, 110]); R(x0 + i * q, g - 4 * q, 2, 2, [255, 206, 110]); }
+    for (let i = 2; i < bw - 1; i += 5) { R(x0 + i * q, g - 9 * q, 2, 2, lit([255, 206, 110])); R(x0 + i * q, g - 4 * q, 2, 2, lit([255, 206, 110])); }
     R(x0 - q, g - 12 * q, bw + 2, 1, roof); R(x0 + q, g - 13 * q, bw - 2, 1, roof); R(x0 + 3 * q, g - 14 * q, bw - 6, 1, shade(roof, 1.25));
     R(cx - q, g - 4 * q, 2, 3, [40, 26, 14]);
   } else if (kind === 'polarbear') {
@@ -257,7 +298,7 @@ function drawHero(kind, { w, h, s, set, rect, rand, ground, waterLevel, water, p
     R(cx + 3 * q, g - Math.floor(th * 0.55) * q, 4, 2, light);
     R(cx - 8 * q, g - Math.floor(th * 0.35) * q, 5, 2, light); R(cx - 6 * q, g - Math.floor(th * 0.35) * q, 1, Math.floor(th * 0.35), pur);
   } else if (kind === 'monument') {
-    const g = (waterLevel ?? baseAt(cx)) + 5 * q; const pr = [96, 158, 150]; const dk = [58, 108, 106]; const lamp = [210, 245, 236];
+    const g = (waterLevel ?? baseAt(cx)) + 5 * q; const pr = [96, 158, 150]; const dk = [58, 108, 106]; const lamp = lit([210, 245, 236]);
     const tiers = [[26, 4], [18, 4], [10, 4]]; let y = g;
     for (const [tw, tt] of tiers) {
       const bw = Math.min(tw, Math.floor(w / q) - 2); const x0 = cx - Math.floor(bw / 2) * q;
@@ -280,18 +321,18 @@ function drawHero(kind, { w, h, s, set, rect, rand, ground, waterLevel, water, p
   } else if (kind === 'redstone') {
     const g = baseAt(cx); const red = [210, 24, 18];
     for (let x = 0; x < w; x += q) if (x % (2 * q) === 0) R(x, g - q, 1, 1, red, 0.9);
-    for (const [dx, lit] of [[-9, true], [-3, false], [3, true]]) {
-      R(cx + dx * q, g - 5 * q, 5, 4, [92, 60, 40]); R(cx + (dx + 1) * q, g - 4 * q, 3, 2, lit ? [255, 210, 120] : [120, 70, 50]);
-      if (lit) R(cx + (dx - 1) * q, g - 6 * q, 7, 6, [255, 190, 90], 0.12);
+    for (const [dx, on] of [[-9, true], [-3, false], [3, true]]) {
+      R(cx + dx * q, g - 5 * q, 5, 4, [92, 60, 40]); R(cx + (dx + 1) * q, g - 4 * q, 3, 2, on ? lit([255, 210, 120]) : [120, 70, 50]);
+      if (on) R(cx + (dx - 1) * q, g - 6 * q, 7, 6, [255, 190, 90], 0.12);
     }
-    R(cx + 9 * q, g - 5 * q, 1, 4, [120, 80, 50]); R(cx + 9 * q, g - 6 * q, 1, 1, [255, 60, 40]);
+    R(cx + 9 * q, g - 5 * q, 1, 4, [120, 80, 50]); R(cx + 9 * q, g - 6 * q, 1, 1, lit([255, 60, 40]));
   } else if (kind === 'pumpkins') {
     const g = baseAt(cx);
     for (const dx of [-9, -2, 5]) {
       const x0 = cx + dx * q; const sz = dx === -2 ? 6 : 4;
       R(x0, g - sz * q, sz, sz, [222, 124, 22]); R(x0 + Math.floor(sz / 2) * q, g - (sz + 1) * q, 1, 1, [80, 110, 40]);
-      R(x0 + q, g - (sz - 1) * q, 1, 1, [255, 232, 100]); R(x0 + (sz - 2) * q, g - (sz - 1) * q, 1, 1, [255, 232, 100]);
-      R(x0 + q, g - 2 * q, sz - 2, 1, [255, 232, 100]);
+      R(x0 + q, g - (sz - 1) * q, 1, 1, lit([255, 232, 100])); R(x0 + (sz - 2) * q, g - (sz - 1) * q, 1, 1, lit([255, 232, 100]));
+      R(x0 + q, g - 2 * q, sz - 2, 1, lit([255, 232, 100]));
       R(x0 - q, g - (sz + 1) * q, sz + 2, sz + 1, [255, 170, 60], 0.12);
     }
   } else if (kind === 'desertTemple' || kind === 'jungleTemple') {

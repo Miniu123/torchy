@@ -1018,3 +1018,75 @@ img.tile-art { object-fit: cover; }
 .tile-play { color: var(--accent); border-color: var(--accent); }
 .sv-tile:hover:not(:disabled), .pp-chip:hover { border-color: rgba(255, 179, 71, 0.45); }
 .tile-badge.snap { color: #ff8a96; }
+
+/* ===== custom title bar (system frame is off) ===== */
+:root { --titlebar-h: 34px; }
+.titlebar {
+  position: fixed; z-index: 30; top: 0; left: 0; right: 0; height: var(--titlebar-h);
+  display: flex; justify-content: flex-end; align-items: stretch;
+  background: linear-gradient(180deg, rgba(5, 6, 16, 0.55), rgba(5, 6, 16, 0));
+  user-select: none; -webkit-user-select: none;
+}
+.app { padding-top: calc(var(--titlebar-h) + clamp(0px, 1vw, 10px)); }
+.topbar, .hero, .logo, .subtitle { user-select: none; -webkit-user-select: none; }
+.win-controls { display: flex; }
+.win-btn {
+  width: 46px; height: var(--titlebar-h); padding: 0; border: 0; border-radius: 0; cursor: pointer;
+  display: grid; place-items: center; color: var(--muted); background: transparent;
+  transition: background 0.12s, color 0.12s;
+}
+.win-btn .i { width: 12px; height: 12px; }
+.win-btn:hover { color: var(--text); background: rgba(255, 255, 255, 0.09); }
+.win-btn:active { background: rgba(255, 255, 255, 0.14); }
+.win-btn:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+.win-close:hover { color: #fff; background: var(--pvp); }
+.win-close:active { background: #c42a3d; }
+
+/* Torchy mode switch under PLAY (placeholder for the future Torchy pack) */
+.torchy-mode { display: grid; grid-template-columns: auto auto minmax(0, 1fr); align-items: center; gap: 4px 10px; padding: 9px 12px; border-radius: 10px; background: linear-gradient(90deg, rgba(255, 179, 71, 0.09), rgba(232, 57, 77, 0.07)); border: 1px solid rgba(255, 179, 71, 0.18); }
+.torchy-mode .switch { gap: 9px; }
+.tm-label { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 800; letter-spacing: 0.02em; }
+.tm-label .i { color: var(--accent); }
+.torchy-mode input:not(:checked) ~ .tm-label .i { color: var(--muted); }
+.badge-soon { font-size: 10px; font-weight: 800; letter-spacing: 0.08em; padding: 2px 7px; border-radius: 999px; color: var(--accent-ink); background: linear-gradient(90deg, var(--accent), #ff8a5c); }
+.tm-hint { grid-column: 1 / -1; font-size: 12px; }
+
+/* Profile add-ons: mods, resource packs, shaders */
+.addon-cards { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 10px; }
+.addon-card { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; align-items: center; gap: 14px; padding: 12px 14px; border-radius: 12px; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.07); }
+.addon-card h3 { margin: 0 0 3px; font-size: 15px; }
+.addon-card p { margin: 0; font-size: 13px; }
+.addon-ic { width: 44px; height: 44px; border-radius: 10px; display: grid; place-items: center; background: linear-gradient(160deg, rgba(255, 179, 71, 0.22), rgba(232, 57, 77, 0.14)); color: var(--accent-strong); }
+.addon-ic .i { width: 22px; height: 22px; }
+@media (max-width: 640px) {
+  .addon-card { grid-template-columns: 44px minmax(0, 1fr); }
+  .addon-card .btn { grid-column: 1 / -1; justify-self: start; }
+}
+.note-box { margin: 0 0 12px; padding: 10px 12px; border-radius: 10px; font-size: 13px; line-height: 1.45; background: rgba(255, 215, 106, 0.1); border: 1px solid rgba(255, 215, 106, 0.25); color: #f3e3b0; }
+
+/* Screenshot gallery */
+.shot-grid { list-style: none; margin: 8px 0 12px; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; }
+.shot-grid > .pv-empty { grid-column: 1 / -1; }
+.shot { position: relative; display: block; width: 100%; aspect-ratio: 16 / 9; padding: 0; border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 10px; overflow: hidden; cursor: pointer; background: linear-gradient(135deg, #141830, #1d1a33); color: inherit; }
+.shot img { width: 100%; height: 100%; object-fit: cover; display: block; opacity: 0; transition: opacity 0.25s, transform 0.25s; }
+.shot img.loaded { opacity: 1; }
+.shot:hover img.loaded { transform: scale(1.04); }
+.shot:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.shot-cap { position: absolute; left: 0; right: 0; bottom: 0; padding: 14px 8px 5px; font-size: 11px; font-weight: 700; text-align: left; background: linear-gradient(transparent, rgba(4, 6, 14, 0.85)); }
+.shot-dialog .dialog-body { gap: 12px; }
+.shot-head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.shot-head h2 { margin: 0; font-size: 16px; word-break: break-all; }
+.shot-stage { position: relative; display: grid; place-items: center; min-height: 240px; border-radius: 10px; overflow: hidden; background: #05070f; }
+.shot-stage img { max-width: 100%; max-height: 66vh; display: block; transition: filter 0.2s; }
+.shot-stage img.loading { filter: blur(3px) brightness(0.8); }
+.shot-nav { position: absolute; top: 50%; left: 8px; transform: translateY(-50%); background: rgba(4, 6, 14, 0.7); }
+.shot-nav.shot-next { left: auto; right: 8px; }
+.shot-nav.shot-next .i { transform: scaleX(-1); }
+.shot-nav:disabled { opacity: 0.25; }
+
+/* Keyboard shortcut table (Settings → Gra) */
+.shortcut-list { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 8px 18px; margin: 4px 0 0; align-items: center; }
+.shortcut-list dt { margin: 0; white-space: nowrap; color: var(--muted); font-size: 12px; }
+.shortcut-list dd { margin: 0; font-size: 13px; }
+kbd { display: inline-block; min-width: 22px; padding: 2px 7px; border-radius: 6px; font: 700 12px/1.4 ui-monospace, monospace; text-align: center; color: #f4ead8; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.16); border-bottom-width: 2px; }
+legend .i { vertical-align: -2px; }

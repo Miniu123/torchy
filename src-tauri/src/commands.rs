@@ -9,6 +9,7 @@ use std::time::{Duration, Instant};
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager, State};
 use tauri_plugin_dialog::DialogExt;
+use tauri_plugin_notification::NotificationExt;
 use tauri_plugin_opener::OpenerExt;
 
 use crate::auth::{self, services::APP_REVIEW_URL, AccountInfo};
@@ -26,6 +27,8 @@ use crate::modrinth::{self, SearchResult};
 use crate::mods::{self, InstallPlan, InstalledMod, ModEntry, ModStore, ModUpdate};
 use crate::profile_files::{self, BackupInfo, ProfileDetails};
 use crate::mrpack::{self, PackPreview};
+use crate::packs::{self, InstalledPack, PackEntry, PackKind, PackStore};
+use crate::screenshots::{self, ScreenshotInfo};
 use crate::profiles::{validate_profile_id, LoaderKind, Profile, ProfileInput, PROFILE_SUBFOLDERS};
 use crate::state::{AppState, FlagGuard};
 
@@ -441,6 +444,90 @@ pub async fn check_mod_updates(state: State<'_, AppState>, profile_id: String) -
     mods::check_updates(&state.http, &profile, &store).await
 }
 
+// ---------- resource packs / shaders (Modrinth) ----------
+
+fn pack_store(state: &AppState, profile_id: &str) -> AppResult<(Profile, PackStore)> {
+    let profile = state.profiles.get(profile_id)?;
+    let store = PackStore::new(&state.profiles.profile_dir(profile_id)?, &state.profiles.game_dir(profile_id)?);
+    Ok((profile, store))
+}
+
+#[tauri::command]
+pub async fn search_packs(
+    state: State<'_, AppState>,
+    profile_id: String,
+    kind: PackKind,
+    query: String,
+    sort: String,
+    offset: u32,
+) -> AppResult<SearchResult> {
+    let profile = state.profiles.get(&profile_id)?;
+    packs::search(&state.http, kind, &query, &profile.input.version_id, &sort, offset).await
+}
+
+#[tauri::command]
+pub fn list_packs(state: State<'_, AppState>, profile_id: String, kind: PackKind) -> AppResult<Vec<InstalledPack>> {
+    let (_, store) = pack_store(&state, &profile_id)?;
+    store.list(kind)
+}
+
+#[tauri::command]
+pub async fn install_pack(state: State<'_, AppState>, profile_id: String, kind: PackKind, project_id: String) -> AppResult<PackEntry> {
+    let (profile, store) = pack_store(&state, &profile_id)?;
+    packs::install(&state.http, &store, kind, &profile.input.version_id, &project_id).await
+}
+
+#[tauri::command]
+pub fn remove_pack(state: State<'_, AppState>, profile_id: String, kind: PackKind, filename: String) -> AppResult<()> {
+    let (_, store) = pack_store(&state, &profile_id)?;
+    store.remove(kind, &filename)
+}
+
+// ---------- screenshots ----------
+
+#[tauri::command]
+pub async fn list_screenshots(state: State<'_, AppState>, profile_id: String) -> AppResult<Vec<ScreenshotInfo>> {
+    state.profiles.get(&profile_id)?;
+    let gdir = state.profiles.game_dir(&profile_id)?;
+    tokio::task::spawn_blocking(move || screenshots::list(&gdir))
+        .await
+        .map_err(|e| AppError::Internal(e.to_string()))
+}
+
+#[tauri::command]
+pub async fn screenshot_thumb(state: State<'_, AppState>, profile_id: String, name: String) -> AppResult<String> {
+    state.profiles.get(&profile_id)?;
+    let (pdir, gdir) = (state.profiles.profile_dir(&profile_id)?, state.profiles.game_dir(&profile_id)?);
+    tokio::task::spawn_blocking(move || screenshots::thumbnail(&pdir, &gdir, &name))
+        .await
+        .map_err(|e| AppError::Internal(e.to_string()))?
+}
+
+#[tauri::command]
+pub async fn screenshot_preview(state: State<'_, AppState>, profile_id: String, name: String) -> AppResult<String> {
+    state.profiles.get(&profile_id)?;
+    let gdir = state.profiles.game_dir(&profile_id)?;
+    tokio::task::spawn_blocking(move || screenshots::preview(&gdir, &name))
+        .await
+        .map_err(|e| AppError::Internal(e.to_string()))?
+}
+
+/// Opens a screenshot in the system image viewer.
+#[tauri::command]
+pub fn open_screenshot(app: AppHandle, state: State<'_, AppState>, profile_id: String, name: String) -> AppResult<()> {
+    state.profiles.get(&profile_id)?;
+    let path = screenshots::path(&state.profiles.game_dir(&profile_id)?, &name)?;
+    app.opener()
+        .open_path(path.to_string_lossy(), None::<&str>)
+        .map_err(|e| AppError::Internal(e.to_string()))
+}
+
+#[tauri::command]
+pub fn delete_screenshot(state: State<'_, AppState>, profile_id: String, name: String) -> AppResult<()> {
+    state.profiles.get(&profile_id)?;
+    screenshots::trash(&state.profiles.profile_dir(&profile_id)?, &state.profiles.game_dir(&profile_id)?, &name)
+}
+
 /// Force-closes the running game (like "Kill" in Prism Launcher).
 #[tauri::command]
 pub fn stop_game(state: State<'_, AppState>) -> AppResult<()> {
@@ -719,6 +806,23 @@ fn log_sink(app: AppHandle) -> LogSink {
     })
 }
 
+/// System notification, only when the launcher window is in the background
+/// (the user is in the game or elsewhere) and notifications are on in Settings.
+fn notify_background(app: &AppHandle, title: &str, body: &str) {
+    let Some(state) = app.try_state::<AppState>() else { return };
+    if !state.config.load().notifications {
+        return;
+    }
+    let focused = app.get_webview_window("main").and_then(|w| w.is_focused().ok()).unwrap_or(false);
+    if focused {
+        return;
+    }
+    let _ = app.notification().builder().title(title).body(body).show();
+}
+
+/// Preparing longer than this counts as a real download worth a notification.
+const NOTIFY_AFTER: Duration = Duration::from_secs(15);
+
 #[tauri::command]
 pub async fn play(app: AppHandle, state: State<'_, AppState>, profile_id: String) -> AppResult<()> {
     let profile = state.profiles.get(&profile_id)?;
@@ -777,6 +881,7 @@ pub async fn play(app: AppHandle, state: State<'_, AppState>, profile_id: String
         .find(|v| v.id == version_id)
         .ok_or_else(|| AppError::Validation(format!("Wersja {version_id} nie istnieje w oficjalnym manifeście.")))?;
 
+    let prepare_started = Instant::now();
     let prepared = match install::prepare(
         &state.http,
         PrepareRequest {
@@ -794,9 +899,13 @@ pub async fn play(app: AppHandle, state: State<'_, AppState>, profile_id: String
         Ok(p) => p,
         Err(e) => {
             say(format!("BŁĄD: {e}"));
+            notify_background(&app, "Torchy: nie udało się przygotować gry", &format!("{} — {e}", profile.input.name));
             return Err(e);
         }
     };
+    if prepare_started.elapsed() >= NOTIFY_AFTER {
+        notify_background(&app, "Torchy: pobieranie zakończone", &format!("Uruchamiam „{}” ({version_id}).", profile.input.name));
+    }
 
     // Consent could have been revoked while files were downloading.
     state.eula.require()?;
@@ -820,6 +929,7 @@ pub async fn play(app: AppHandle, state: State<'_, AppState>, profile_id: String
 
     let app_exit = app.clone();
     let profile_exit = profile.id.clone();
+    let name_exit = profile.input.name.clone();
     let log_exit = log.clone();
     state.game_running.store(true, Ordering::SeqCst);
     let (kill_tx, kill_rx) = tokio::sync::oneshot::channel();
@@ -835,6 +945,13 @@ pub async fn play(app: AppHandle, state: State<'_, AppState>, profile_id: String
             stream: "launcher",
             line: format!("Gra zakończyła działanie (kod wyjścia: {}).", code.map(|c| c.to_string()).unwrap_or_else(|| "brak".into())),
         });
+        if matches!(code, Some(c) if c != 0) {
+            notify_background(
+                &app_exit,
+                "Torchy: gra zakończyła się błędem",
+                &format!("„{name_exit}” — kod wyjścia {}. Szczegóły w logu launchera.", code.unwrap_or_default()),
+            );
+        }
         let _ = app_exit.emit(EV_GAME, GameEvent { running: false, profile_id: profile_exit, exit_code: code });
     });
     let pid = match pid {

@@ -8,3 +8,5 @@ src-tauri/gen/schemas/
 # OS clutter
 .DS_Store
 Thumbs.db
+# Microsoft client ID for local builds (see build.rs)
+src-tauri/ms-client-id.txt
