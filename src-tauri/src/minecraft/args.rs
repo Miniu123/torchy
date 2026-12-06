@@ -13,6 +13,8 @@ pub struct LaunchIdentity<'a> {
     pub access_token: &'a str,
     pub xuid: &'a str,
     pub client_id: &'a str,
+    /// "msa" for the Microsoft account, "legacy" for an offline alt.
+    pub user_type: &'a str,
 }
 
 #[derive(Clone)]
@@ -107,7 +109,7 @@ pub fn build_args(p: &PreparedVersion, id: &LaunchIdentity<'_>, opts: &LaunchOpt
     vars.insert("auth_session", format!("token:{}:{}", id.access_token, id.uuid));
     vars.insert("auth_xuid", id.xuid.to_string());
     vars.insert("clientid", id.client_id.to_string());
-    vars.insert("user_type", "msa".to_string());
+    vars.insert("user_type", id.user_type.to_string());
     vars.insert("user_properties", "{}".to_string());
     vars.insert("version_type", p.version.kind.clone());
     vars.insert("natives_directory", p.natives_dir.to_string_lossy().into_owned());
@@ -212,7 +214,7 @@ mod tests {
     #[test]
     fn modern_args() {
         let p = prepared(MODERN);
-        let id = LaunchIdentity { player_name: "Steve", uuid: "u", access_token: "SECRET-TOKEN-123", xuid: "0", client_id: "" };
+        let id = LaunchIdentity { player_name: "Steve", uuid: "u", access_token: "SECRET-TOKEN-123", xuid: "0", client_id: "", user_type: "msa" };
         let opts = LaunchOptions { memory_min_mb: 512, memory_max_mb: 2048, extra_jvm_args: vec!["-XX:+UseG1GC".into()], resolution: None };
         let args = build_args(&p, &id, &opts);
         assert_eq!(&args[..3], &["-Xms512M", "-Xmx2048M", "-XX:+UseG1GC"]);
@@ -240,7 +242,7 @@ mod tests {
             "assetIndex":{"id":"1.8","sha1":"0000000000000000000000000000000000000000","size":1,"url":"https://piston-meta.mojang.com/x.json"},
             "downloads":{"client":{"sha1":"0000000000000000000000000000000000000000","size":1,"url":"https://piston-data.mojang.com/c.jar"}}
         }"#);
-        let id = LaunchIdentity { player_name: "Alex", uuid: "uuid1", access_token: "TOKENTOKEN", xuid: "0", client_id: "" };
+        let id = LaunchIdentity { player_name: "Alex", uuid: "uuid1", access_token: "TOKENTOKEN", xuid: "0", client_id: "", user_type: "msa" };
         let opts = LaunchOptions { memory_min_mb: 512, memory_max_mb: 1024, extra_jvm_args: vec![], resolution: Some((854, 480)) };
         let args = build_args(&p, &id, &opts);
         assert!(args.contains(&"-cp".to_string()));

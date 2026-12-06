@@ -16,11 +16,13 @@ mod paths;
 mod profile_files;
 mod profile_icon;
 mod mrpack;
+mod offline;
 mod packs;
 mod screenshots;
 mod profiles;
 mod legacy;
 mod state;
+mod updater;
 mod version_art;
 
 use tauri::Manager;
@@ -30,6 +32,8 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_notification::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .manage(updater::PendingUpdate::default())
         .setup(|app| {
             let config_dir = app.path().app_config_dir()?;
             let data_dir = app.path().app_data_dir()?;
@@ -75,6 +79,8 @@ pub fn run() {
             commands::set_mod_enabled,
             commands::remove_mod,
             commands::check_mod_updates,
+            commands::check_update,
+            commands::install_update,
             commands::search_packs,
             commands::list_packs,
             commands::install_pack,

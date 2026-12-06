@@ -2,7 +2,7 @@
 
 Stan na grudzień 2026. Kolejność to priorytet: najpierw rzeczy blokujące pierwsze wydanie, potem wygoda, na końcu
 większe funkcje. Zasady z README (bezpieczeństwo i prywatność) obowiązują w każdym punkcie: oficjalne źródła i sumy
-kontrolne, brak trybu offline/cracked, żadnych cudzych client ID ani tokenów, tokeny tylko w magazynie sekretów systemu.
+kontrolne, brak gry bez kupionej Javy (konta offline tylko po zalogowaniu kontem z grą), żadnych cudzych client ID ani tokenów, tokeny tylko w magazynie sekretów systemu.
 
 ## Już zrobione
 
@@ -32,7 +32,7 @@ kontrolne, brak trybu offline/cracked, żadnych cudzych client ID ani tokenów, 
 | Test end-to-end z zatwierdzonym client ID | Logowanie, własność gry i uruchomienie są sprawdzone tylko testami i makietą IPC | Wymaga rejestracji w Entra i zgody Mojang (docs/MICROSOFT_AUTH.md) |
 | Testy na Windows i macOS | Do tej pory budowane i testowane na Linuksie | Ścieżki, magazyn sekretów (Credential Manager / Keychain), Java od Mojang dla każdego systemu, Forge/NeoForge |
 | Instalatory `cargo tauri build` + podpis kodu | Bez podpisu SmartScreen i Gatekeeper blokują aplikację | Certyfikat Authenticode (Windows), Developer ID + notaryzacja (macOS), AppImage/deb/rpm (Linux) |
-| Aktualizacje launchera | Poprawki bezpieczeństwa muszą docierać do użytkowników | `tauri-plugin-updater`, paczki podpisane minisign, klucz prywatny tylko w CI, HTTPS |
+| Pierwsze wydanie przez workflow Release | Aktualizator (już wbudowany) potrzebuje wydania z `latest.json` | Dodać sekrety repozytorium, podbić wersję, wypchnąć tag `v*` |
 | Anulowanie pobierania | Dziś pobierania nie da się przerwać | Przycisk w szufladzie logu; częściowe pliki usuwane, suma sprawdzana od nowa |
 | CI (GitHub Actions) | Testy i `cargo clippy` przy każdym commicie na 3 systemach | Bez sekretów w repozytorium |
 
@@ -62,7 +62,8 @@ kontrolne, brak trybu offline/cracked, żadnych cudzych client ID ani tokenów, 
 
 ## Poza zakresem (świadomie)
 
-- Tryb offline / gra bez kupionej Javy Edition, omijanie logowania lub weryfikacji własności.
+- Gra bez kupionej Javy Edition, omijanie logowania lub weryfikacji własności. (Konta offline/alt są dozwolone tylko
+  na zalogowanym koncie Microsoft, które ma grę — sprawdzane przy każdym uruchomieniu.)
 - Używanie client ID innych launcherów albo odczyt ich tokenów.
 - Kosmetyki i funkcje dające przewagę w grze; Cosmetics zostaje demonstracją, dopóki nie ma własnego serwera
   i jasnych zasad.

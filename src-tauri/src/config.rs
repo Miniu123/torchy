@@ -34,14 +34,19 @@ pub struct Settings {
     pub jvm_args: String,
     /// `None` → official Java runtime downloaded from Mojang.
     pub java_path: Option<PathBuf>,
-    /// Azure application (client) ID. `None` → environment / build-time value.
-    pub ms_client_id: Option<String>,
     /// "Torchy mode" switch next to PLAY. Reserved for the future Torchy mod
     /// pack; for now it is only remembered and changes nothing.
     pub torchy_mode: bool,
     /// System notifications (download finished, game crashed) while the
     /// launcher window is in the background.
     pub notifications: bool,
+    /// Offline alt names (see offline.rs). Usable only while a Microsoft
+    /// account that owns the game is signed in.
+    pub offline_alts: Vec<String>,
+    /// Alt to play as; `None` → the Microsoft account.
+    pub active_alt: Option<String>,
+    /// Download and install launcher updates at start (otherwise only report them).
+    pub auto_update: bool,
 }
 
 impl Default for Settings {
@@ -57,9 +62,11 @@ impl Default for Settings {
             memory_max_mb: DEFAULT_MEMORY_MAX_MB,
             jvm_args: String::new(),
             java_path: None,
-            ms_client_id: None,
             torchy_mode: true,
             notifications: true,
+            offline_alts: Vec::new(),
+            active_alt: None,
+            auto_update: true,
         }
     }
 }
@@ -88,11 +95,22 @@ impl Settings {
             ));
         }
         parse_jvm_args(&self.jvm_args)?;
+        if self.offline_alts.len() > crate::offline::MAX_ALTS {
+            return Err(AppError::Validation(format!("Najwyżej {} kont offline.", crate::offline::MAX_ALTS)));
+        }
+        for (i, name) in self.offline_alts.iter().enumerate() {
+            crate::offline::validate_alt_name(name)?;
+            if self.offline_alts[..i].iter().any(|o| o.eq_ignore_ascii_case(name)) {
+                return Err(AppError::Validation(format!("Konto offline „{name}” już istnieje.")));
+            }
+        }
+        if let Some(a) = &self.active_alt {
+            if !self.offline_alts.contains(a) {
+                return Err(AppError::Validation("Wybrane konto offline nie istnieje.".into()));
+            }
+        }
         if let Some(java) = &self.java_path {
             validate_java_path(java)?;
-        }
-        if let Some(id) = &self.ms_client_id {
-            validate_client_id(id)?;
         }
         Ok(())
     }
@@ -106,11 +124,9 @@ impl Settings {
         }
     }
 
-    /// Settings → `TORCHY_MS_CLIENT_ID` at runtime → built in at compile time (see build.rs).
+    /// `TORCHY_MS_CLIENT_ID` at runtime → built in at compile time (see build.rs).
+    /// (Older versions also kept an ID in settings.json; that field is now ignored.)
     pub fn effective_client_id(&self) -> Option<(String, ClientIdSource)> {
-        if let Some(id) = self.ms_client_id.as_ref().filter(|s| !s.trim().is_empty()) {
-            return Some((id.trim().to_string(), ClientIdSource::Settings));
-        }
         if let Ok(id) = std::env::var("TORCHY_MS_CLIENT_ID") {
             if validate_client_id(&id).is_ok() {
                 return Some((id, ClientIdSource::Environment));
@@ -142,7 +158,6 @@ fn builtin_client_id() -> Option<String> {
 #[derive(Debug, Clone, Copy, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub enum ClientIdSource {
-    Settings,
     Environment,
     BuildTime,
 }

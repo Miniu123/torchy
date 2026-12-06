@@ -7,7 +7,16 @@
   <link rel="stylesheet" href="styles.css">
   <script type="module" src="js/app.js"></script>
 </head>
-<body data-view="home">
+<body data-view="home" class="splash-on">
+  <!-- Start-up screen: shown while the launcher loads and checks for updates -->
+  <div class="splash" id="splash" role="status" aria-live="polite" data-tauri-drag-region>
+    <div class="splash-glow" aria-hidden="true"></div>
+    <div class="splash-torch" id="splash-torch" aria-hidden="true"></div>
+    <p class="splash-title">TORCHY</p>
+    <p class="splash-text" id="splash-text">Rozpalam pochodnię…</p>
+    <div class="splash-bar" id="splash-bar" hidden><div class="splash-fill" id="splash-fill"></div></div>
+    <p class="splash-sub" id="splash-sub"></p>
+  </div>
   <a class="skip-link" href="#main">Przejdź do treści</a>
 
   <!-- Decorative pixel landscape -->
@@ -443,20 +452,13 @@
               <fieldset>
                 <legend>Konto Microsoft</legend>
                 <div class="account-box" id="set-account"></div>
-                <div class="field">
-                  <label for="in-client-id">Identyfikator aplikacji Azure (client ID)</label>
-                  <input id="in-client-id" name="msClientId" autocomplete="off" spellcheck="false" placeholder="00000000-0000-0000-0000-000000000000" aria-describedby="client-id-hint">
-                  <p class="hint" id="client-id-hint">
-                    Wymagany do logowania. To publiczny identyfikator, nie sekret. Aplikacja musi być zarejestrowana w Microsoft Entra
-                    i zatwierdzona przez Mojang do użycia Minecraft API — szczegóły w docs/MICROSOFT_AUTH.md.
-                    <span id="client-id-source"></span>
-                  </p>
-                  <div class="inline">
-                    <button type="button" class="btn btn-small" data-link="azure_register">Jak zarejestrować aplikację</button>
-                    <button type="button" class="btn btn-small" data-link="app_review">Formularz zgody Mojang</button>
-                    <button type="button" class="btn btn-small" data-link="account_consent">Zarządzaj zgodami konta</button>
-                  </div>
-                </div>
+              </fieldset>
+              <fieldset>
+                <legend>Konta offline (alt)</legend>
+                <div id="alt-box"></div>
+                <p class="hint">Konto offline to tylko inna nazwa gracza (domyślna skórka). Działa w trybie jednoosobowym, w LAN i na serwerach
+                  z wyłączonym <code>online-mode</code> — na zwykłych serwerach się nie zalogujesz. Do gry nadal potrzebne jest zalogowane konto
+                  Microsoft z Minecraft: Java Edition; gra nie dostaje wtedy Twojego tokenu Microsoft.</p>
               </fieldset>
               <fieldset>
                 <legend>EULA Minecrafta</legend>
@@ -495,6 +497,18 @@
                 </div>
                 <p class="hint">Zmiana zapisuje się od razu. Grafiki są pobierane z launchercontent.mojang.com (jak w oficjalnym launcherze),
                   przerabiane na pixel-art i trzymane w pamięci podręcznej launchera. Starsze wersje (przed 1.13) mają grafikę generowaną.</p>
+              </fieldset>
+              <fieldset>
+                <legend>Aktualizacje launchera</legend>
+                <div class="checks">
+                  <label><input type="checkbox" id="chk-auto-update"> Automatycznie pobieraj i instaluj aktualizacje przy starcie</label>
+                </div>
+                <div class="inline">
+                  <button type="button" class="btn btn-small" id="btn-check-update"><i data-icon="refresh"></i> Sprawdź teraz</button>
+                  <span class="hint" id="update-msg" role="status" aria-live="polite"></span>
+                </div>
+                <p class="hint">Aktualizacje pochodzą z wydań projektu na GitHub i są podpisane kluczem projektu — launcher odrzuca paczkę
+                  z niepasującym podpisem. Na Linuksie sama instaluje się tylko wersja AppImage.</p>
               </fieldset>
               <fieldset>
                 <legend>Powiadomienia</legend>

@@ -85,7 +85,6 @@ pub fn save_settings(state: State<'_, AppState>, settings: Settings) -> AppResul
     }
     let mut s = settings;
     // Normalise empty strings from the form to "not set".
-    s.ms_client_id = s.ms_client_id.map(|v| v.trim().to_string()).filter(|v| !v.is_empty());
     s.game_dir = s.game_dir.filter(|p| !p.as_os_str().is_empty());
     s.java_path = s.java_path.filter(|p| !p.as_os_str().is_empty());
     state.config.save(&s)?;
@@ -444,6 +443,21 @@ pub async fn check_mod_updates(state: State<'_, AppState>, profile_id: String) -
     mods::check_updates(&state.http, &profile, &store).await
 }
 
+// ---------- launcher updates (GitHub Releases) ----------
+
+#[tauri::command]
+pub async fn check_update(app: AppHandle) -> AppResult<crate::updater::UpdateInfo> {
+    crate::updater::check(&app).await
+}
+
+#[tauri::command]
+pub async fn install_update(app: AppHandle, state: State<'_, AppState>) -> AppResult<()> {
+    if state.game_running.load(Ordering::SeqCst) || state.preparing.load(Ordering::SeqCst) {
+        return Err(AppError::Busy("Zamknij grę przed aktualizacją launchera.".into()));
+    }
+    crate::updater::install(&app).await
+}
+
 // ---------- resource packs / shaders (Modrinth) ----------
 
 fn pack_store(state: &AppState, profile_id: &str) -> AppResult<(Profile, PackStore)> {
@@ -554,6 +568,7 @@ pub fn open_link(app: AppHandle, kind: String) -> AppResult<()> {
         "azure_register" => "https://learn.microsoft.com/entra/identity-platform/quickstart-register-app",
         "account_consent" => "https://account.live.com/consent/Manage",
         "minecraft" => "https://www.minecraft.net/",
+        "releases" => "https://github.com/Miniu123/torchy/releases/latest",
         _ => return Err(AppError::Validation("Nieznany odnośnik.".into())),
     };
     app.opener()
@@ -738,6 +753,8 @@ struct Identity {
     uuid: String,
     token: String,
     xuid: String,
+    /// Offline alt: no Microsoft token goes to the game.
+    offline: bool,
 }
 
 /// Valid (refreshed if needed) identity for launching.
@@ -767,6 +784,7 @@ async fn fresh_identity(app: &AppHandle, state: &AppState) -> AppResult<Identity
         uuid: s.profile.id.clone(),
         token: s.mc_token.clone(),
         xuid: s.xuid.clone().unwrap_or_else(|| "0".into()),
+        offline: false,
     })
 }
 
@@ -855,8 +873,16 @@ pub async fn play(app: AppHandle, state: State<'_, AppState>, profile_id: String
     let (ms_client_id, _) = settings.effective_client_id().ok_or(AppError::NotSignedIn)?;
 
     // Ownership is verified at sign-in/refresh; nothing is downloaded for
-    // an account without Java Edition.
+    // an account without Java Edition. An offline alt is allowed only on top
+    // of that verified session.
     let identity = fresh_identity(&app, &state).await?;
+    let identity = match settings.active_alt.as_deref() {
+        Some(alt) => {
+            crate::offline::validate_alt_name(alt)?;
+            Identity { name: alt.to_string(), uuid: crate::offline::offline_uuid(alt), token: "0".into(), xuid: "0".into(), offline: true }
+        }
+        None => identity,
+    };
 
     state.begin_log();
     let log = log_sink(app.clone());
@@ -871,6 +897,9 @@ pub async fn play(app: AppHandle, state: State<'_, AppState>, profile_id: String
             k => format!("{} {}", k.label(), profile.input.loader.version.clone().unwrap_or_default()),
         }
     ));
+    if identity.offline {
+        say(format!("Konto offline (alt): {} — tylko singleplayer, LAN i serwery z online-mode=false.", identity.name));
+    }
     say(format!("Katalog danych: {}", data_dir.display()));
     say(format!("Katalog profilu: {}", game_dir.display()));
 
@@ -918,6 +947,7 @@ pub async fn play(app: AppHandle, state: State<'_, AppState>, profile_id: String
             access_token: &identity.token,
             xuid: &identity.xuid,
             client_id: &ms_client_id,
+            user_type: if identity.offline { "legacy" } else { "msa" },
         },
         &LaunchOptions { memory_min_mb, memory_max_mb, extra_jvm_args, resolution },
     );

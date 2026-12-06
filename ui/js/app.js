@@ -15,6 +15,7 @@ import { versionArt, resetVersionArt, updateName } from './version-art.js';
 import { setupWindowControls } from './window-controls.js';
 import { setupSmoothScroll } from './smooth-scroll.js';
 import { setupShortcuts, renderShortcutList } from './shortcuts.js';
+import { startupUpdate, installUpdate, hideSplash, setSplash } from './splash.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -92,7 +93,7 @@ export function toast(text, type = 'info', timeout = 7000, action = null) {
 }
 
 function clientIdConfigured() {
-  return Boolean(state.settings?.msClientId) || Boolean(state.info?.clientIdSource);
+  return Boolean(state.info?.clientIdSource);
 }
 
 /** 3725 → "1 h 2 min" */
@@ -165,8 +166,8 @@ function setupSteps() {
     {
       done: clientIdConfigured(),
       title: 'Skonfiguruj logowanie Microsoft',
-      desc: 'Wpisz identyfikator aplikacji (client ID) zarejestrowanej w Microsoft Entra.',
-      action: { label: 'Otwórz ustawienia', fn: () => { closeSetup(); openSettingsTab('account'); } },
+      desc: 'Ta kompilacja nie ma wbudowanego identyfikatora aplikacji Microsoft (src-tauri/ms-client-id.txt, patrz docs/MICROSOFT_AUTH.md).',
+      action: { label: 'Szczegóły', fn: () => { closeSetup(); openSettingsTab('account'); } },
     },
     {
       done: Boolean(state.account.signedIn),
@@ -453,7 +454,7 @@ function accountBox(container) {
   const a = state.account;
   if (!clientIdConfigured()) {
     put(container, el('span', { class: 'grow warn-text' },
-      'Logowanie Microsoft nie jest skonfigurowane — wpisz poniżej identyfikator aplikacji (client ID) i zapisz.'));
+      'Ta kompilacja Torchy nie ma wbudowanego identyfikatora aplikacji Microsoft, więc logowanie nie działa. Zobacz docs/MICROSOFT_AUTH.md (plik src-tauri/ms-client-id.txt).'));
     return;
   }
   if (a.signedIn) {
@@ -472,6 +473,73 @@ function accountBox(container) {
         state.signingIn ? 'Logowanie…' : 'Zaloguj przez Microsoft'),
     );
   }
+}
+
+/** Offline alts (settings.offlineAlts / activeAlt), usable only while signed in. */
+function altBox(container) {
+  const a = state.account;
+  const alts = state.settings?.offlineAlts || [];
+  const active = state.settings?.activeAlt || null;
+  if (!a.signedIn) {
+    container.replaceChildren(el('p', { class: 'muted alt-locked' }, icon('users'),
+      ' Dostępne po zalogowaniu kontem Microsoft, które ma Minecraft: Java Edition.'));
+    return;
+  }
+  const busy = state.preparing || state.gameRunning;
+  const choice = (value, label, sub) => {
+    const id = `alt-${value || 'msa'}`;
+    return el('li', { class: `alt-row${(value || null) === active ? ' is-active' : ''}` },
+      el('input', { type: 'radio', name: 'alt-choice', id, checked: (value || null) === active || undefined, disabled: busy || undefined, onclick: () => { if ((value || null) !== (state.settings?.activeAlt || null)) setActiveAlt(value || null); } }),
+      el('label', { for: id }, el('strong', {}, label), el('small', {}, sub)),
+      value ? el('button', { type: 'button', class: 'btn btn-icon', title: 'Usuń konto offline', 'aria-label': `Usuń konto offline ${value}`, disabled: busy || undefined, onclick: () => removeAlt(value) }, icon('trash')) : null);
+  };
+  const input = el('input', { id: 'alt-name', maxlength: '16', autocomplete: 'off', spellcheck: 'false', placeholder: 'Nazwa gracza (3–16 znaków)', 'aria-label': 'Nazwa nowego konta offline' });
+  const add = () => addAlt(input.value.trim());
+  input.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); add(); } });
+  container.replaceChildren(
+    el('p', { class: 'label' }, 'Graj jako'),
+    el('ul', { class: 'alt-list', role: 'radiogroup', 'aria-label': 'Graj jako' },
+      choice(null, a.name, 'konto Microsoft · online'),
+      ...alts.map((n) => choice(n, n, 'offline · singleplayer, LAN, serwery offline'))),
+    alts.length < 20 ? el('div', { class: 'inline alt-add' }, input,
+      el('button', { type: 'button', class: 'btn btn-small', onclick: add, disabled: busy || undefined }, icon('plus'), ' Dodaj konto offline')) : null);
+}
+
+async function setActiveAlt(name) {
+  try {
+    await saveSettings({ activeAlt: name });
+    toast(name ? `Grasz jako „${name}” (offline).` : `Grasz kontem Microsoft (${state.account.name}).`, 'info', 3500);
+  } catch (e) { toast(errText(e), 'error'); }
+  renderAll();
+}
+
+async function addAlt(name) {
+  if (!/^[A-Za-z0-9_]{3,16}$/.test(name)) {
+    toast('Nazwa konta offline: 3–16 znaków, tylko litery, cyfry i _.', 'warn');
+    return;
+  }
+  const alts = state.settings?.offlineAlts || [];
+  if (alts.some((n) => n.toLowerCase() === name.toLowerCase())) { toast(`Konto „${name}” już jest na liście.`, 'warn'); return; }
+  try {
+    await saveSettings({ offlineAlts: [...alts, name] });
+    toast(`Dodano konto offline „${name}”. Wybierz je w „Graj jako”.`, 'info', 4000);
+  } catch (e) { toast(errText(e), 'error'); }
+  renderAll();
+}
+
+async function removeAlt(name) {
+  const s = state.settings || {};
+  try {
+    await saveSettings({ offlineAlts: (s.offlineAlts || []).filter((n) => n !== name), activeAlt: s.activeAlt === name ? null : s.activeAlt });
+    toast(`Usunięto konto offline „${name}”.`);
+  } catch (e) { toast(errText(e), 'error'); }
+  renderAll();
+}
+
+/** Name the game will use: the active alt, or the Microsoft account. */
+function playerLabel() {
+  const alt = state.account.signedIn ? state.settings?.activeAlt : null;
+  return alt ? `${alt} (offline)` : state.account.name;
 }
 
 function eulaBox(container) {
@@ -502,8 +570,10 @@ function renderAccountChip() {
   }
   b.disabled = false;
   if (a.signedIn) {
-    put(b, el('span', { class: 'dot ok', 'aria-hidden': 'true' }), ` ${a.name} `, icon('chevron'));
-    b.setAttribute('aria-label', `Konto: ${a.name}. Otwórz menu konta`);
+    const alt = state.settings?.activeAlt;
+    put(b, el('span', { class: `dot ${alt ? 'warn' : 'ok'}`, 'aria-hidden': 'true' }), ` ${alt || a.name} `,
+      alt ? el('span', { class: 'chip-offline' }, 'offline') : null, ' ', icon('chevron'));
+    b.setAttribute('aria-label', `Konto: ${playerLabel()}. Otwórz menu konta`);
     b.setAttribute('aria-haspopup', 'menu');
   } else {
     b.textContent = clientIdConfigured() ? 'Zaloguj się' : 'Skonfiguruj logowanie';
@@ -516,7 +586,11 @@ $('btn-account').addEventListener('click', (ev) => {
   const a = state.account;
   if (a.signedIn) {
     openMenu(ev.currentTarget, [
-      { icon: 'gear', label: `Konto: ${a.name}`, action: () => openSettingsTab('account') },
+      { icon: 'gear', label: `Konto Microsoft: ${a.name}`, action: () => openSettingsTab('account') },
+      ...(state.settings?.offlineAlts?.length ? [null,
+        { icon: state.settings.activeAlt ? 'dot' : 'check', label: `Graj jako ${a.name} (online)`, action: () => setActiveAlt(null) },
+        ...state.settings.offlineAlts.map((n) => ({ icon: state.settings.activeAlt === n ? 'check' : 'dot', label: `Graj jako ${n} (offline)`, action: () => setActiveAlt(n) }))] : []),
+      { icon: 'users', label: 'Konta offline…', action: () => openSettingsTab('account') },
       null,
       { label: 'Wyloguj', action: signOut },
     ]);
@@ -881,7 +955,7 @@ function renderStatusbar() {
   const p = activeProfile();
   $('sb-launcher').textContent = state.info ? `Torchy v${state.info.version}` : 'Torchy';
   $('sb-version').textContent = `Wersja gry: ${p ? `${p.versionId} (${loaderText(p)})` : '—'}`;
-  $('sb-login').textContent = state.account.signedIn ? `Konto: ${state.account.name}` : 'Niezalogowano';
+  $('sb-login').textContent = state.account.signedIn ? `Konto: ${playerLabel()}` : 'Niezalogowano';
   $('sb-profile').textContent = `Profil: ${p ? p.name : '—'}`;
   const running = state.profiles.find((x) => x.id === state.runningProfile);
   const game = state.gameRunning ? `Gra działa (${running ? running.name : ''})` : state.preparing ? (state.progressText || 'Przygotowywanie…') : '';
@@ -890,18 +964,14 @@ function renderStatusbar() {
 
 function renderSettingsBoxes() {
   accountBox($('set-account'));
+  altBox($('alt-box'));
   eulaBox($('set-eula'));
-  const src = state.info?.clientIdSource;
-  $('client-id-source').textContent = !state.settings?.msClientId && src === 'environment'
-    ? ' Obecnie używany jest identyfikator ze zmiennej środowiskowej TORCHY_MS_CLIENT_ID.'
-    : !state.settings?.msClientId && src === 'buildTime'
-      ? ' Obecnie używany jest identyfikator wbudowany w launcher (plik src-tauri/ms-client-id.txt przy kompilacji) — pole możesz zostawić puste.'
-      : '';
   $('chk-snapshots').checked = Boolean(state.settings?.showSnapshots);
   $('chk-historical').checked = Boolean(state.settings?.showHistorical);
   $('chk-version-art').checked = state.settings?.versionArt !== false;
   $('chk-notifications').checked = state.settings?.notifications !== false;
-  for (const id of ['btn-save', 'btn-reset', 'btn-delete-all', 'btn-pick-dir', 'btn-default-dir', 'btn-pick-java', 'btn-auto-java', 'chk-snapshots', 'chk-historical', 'chk-version-art', 'chk-notifications']) {
+  $('chk-auto-update').checked = state.settings?.autoUpdate !== false;
+  for (const id of ['btn-save', 'btn-reset', 'btn-delete-all', 'btn-pick-dir', 'btn-default-dir', 'btn-pick-java', 'btn-auto-java', 'chk-snapshots', 'chk-historical', 'chk-version-art', 'chk-notifications', 'chk-auto-update', 'btn-check-update']) {
     $(id).disabled = state.preparing;
   }
 }
@@ -1258,7 +1328,6 @@ function selectSettingsTab(name, focus = false) {
 export function openSettingsTab(name) {
   if (state.view !== 'settings') navigate('settings');
   selectSettingsTab(name);
-  if (name === 'account' && !clientIdConfigured()) $('in-client-id').focus();
 }
 
 for (const t of SETTINGS_TABS) {
@@ -1287,13 +1356,12 @@ function fillSettingsForm() {
   if (!s) return;
   state.draft.gameDir = s.gameDir;
   state.draft.javaPath = s.javaPath;
-  $('in-client-id').value = s.msClientId || '';
   $('in-mem-min').value = s.memoryMinMb;
   $('in-mem-max').value = s.memoryMaxMb;
   $('range-mem-max').value = Math.min(16384, s.memoryMaxMb);
   $('in-jvm').value = s.jvmArgs || '';
   $('settings-msg').textContent = '';
-  for (const id of ['in-client-id', 'in-mem-min', 'in-mem-max', 'in-jvm']) $(id).removeAttribute('aria-invalid');
+  for (const id of ['in-mem-min', 'in-mem-max', 'in-jvm']) $(id).removeAttribute('aria-invalid');
   renderDraftPaths();
   setDirty(false);
 }
@@ -1312,7 +1380,7 @@ function renderDraftPaths() {
       : 'Mojang nie udostępnia Javy dla tej platformy — wskaż własną instalację.';
 }
 
-for (const id of ['in-client-id', 'in-mem-min', 'in-mem-max', 'in-jvm', 'range-mem-max']) {
+for (const id of ['in-mem-min', 'in-mem-max', 'in-jvm', 'range-mem-max']) {
   $(id).addEventListener('input', () => setDirty(true));
 }
 $('range-mem-max').addEventListener('input', (e) => { $('in-mem-max').value = e.target.value; });
@@ -1343,7 +1411,6 @@ $('settings-form').addEventListener('submit', async (ev) => {
   $('in-mem-max').setAttribute('aria-invalid', String(!Number.isInteger(max)));
   try {
     await saveSettings({
-      msClientId: $('in-client-id').value.trim() || null,
       gameDir: state.draft.gameDir || null,
       javaPath: state.draft.javaPath || null,
       memoryMinMb: min,
@@ -1353,17 +1420,60 @@ $('settings-form').addEventListener('submit', async (ev) => {
     setDirty(false);
     msg.className = 'form-msg ok-text';
     msg.textContent = 'Zapisano ustawienia.';
-    for (const id of ['in-client-id', 'in-mem-min', 'in-mem-max', 'in-jvm']) $(id).removeAttribute('aria-invalid');
+    for (const id of ['in-mem-min', 'in-mem-max', 'in-jvm']) $(id).removeAttribute('aria-invalid');
     loadVersions(false);
   } catch (e) {
     msg.className = 'form-msg err-text';
     const text = errText(e);
     msg.textContent = text;
     if (/JVM|argument/i.test(text)) { $('in-jvm').setAttribute('aria-invalid', 'true'); selectSettingsTab('perf'); }
-    if (/client ID|GUID/i.test(text)) { $('in-client-id').setAttribute('aria-invalid', 'true'); selectSettingsTab('account'); }
     if (/pamię/i.test(text)) { $('in-mem-min').setAttribute('aria-invalid', 'true'); $('in-mem-max').setAttribute('aria-invalid', 'true'); selectSettingsTab('perf'); }
   }
   renderAll();
+});
+
+function showUpdateNotice(u) {
+  if (u.kind === 'offer') {
+    toast(u.text, 'info', 0, { label: 'Zaktualizuj teraz', fn: () => runUpdate(u.version) });
+  } else if (u.kind === 'manual') {
+    toast(u.text, 'info', 0, { label: 'Otwórz GitHub', fn: () => call('open_link', { kind: 'releases' }).catch(() => {}) });
+  } else if (u.kind === 'failed' && u.text) {
+    toast(u.text, 'error', 0, { label: 'Otwórz GitHub', fn: () => call('open_link', { kind: 'releases' }).catch(() => {}) });
+  }
+}
+
+async function runUpdate(version) {
+  if (state.preparing || state.gameRunning) { toast('Zamknij grę przed aktualizacją launchera.', 'warn'); return; }
+  const err = await installUpdate(version);
+  hideSplash();
+  if (err) toast(err, 'error', 0);
+}
+
+$('chk-auto-update').addEventListener('change', async (e) => {
+  try {
+    await saveSettings({ autoUpdate: e.target.checked });
+    toast(e.target.checked ? 'Zapisano: aktualizacje będą instalowane automatycznie przy starcie.' : 'Zapisano: launcher tylko powiadomi o nowej wersji.', 'info', 3500);
+  } catch (err) {
+    e.target.checked = !e.target.checked;
+    toast(errText(err), 'error');
+  }
+});
+
+$('btn-check-update').addEventListener('click', async (e) => {
+  const btn = e.currentTarget;
+  const msg = $('update-msg');
+  btn.disabled = true;
+  msg.textContent = 'Sprawdzanie…';
+  try {
+    const info = await call('check_update');
+    if (!info.available) msg.textContent = `Masz najnowszą wersję (${info.current}).`;
+    else if (!info.canInstall) { msg.textContent = `Dostępna wersja ${info.version}. ${info.reason || ''}`; }
+    else { msg.textContent = `Dostępna wersja ${info.version}.`; showUpdateNotice({ kind: 'offer', version: info.version, text: `Dostępna jest nowa wersja Torchy ${info.version} (masz ${info.current}).` }); }
+  } catch (err) {
+    msg.textContent = errText(err);
+  } finally {
+    btn.disabled = false;
+  }
 });
 
 $('chk-notifications').addEventListener('change', async (e) => {
@@ -1502,6 +1612,7 @@ async function init() {
       setProfiles(list, selected) { state.profiles = list; state.settings.selectedProfile = selected; renderAll(); },
     };
     renderAll();
+    hideSplash();
     return;
   }
   try {
@@ -1513,6 +1624,10 @@ async function init() {
     toast(errText(e), 'error', 0);
   }
   renderAll();
+  const update = await startupUpdate(state.settings?.autoUpdate !== false);
+  setSplash('Wczytuję profile i wersje…');
+  hideSplash();
+  if (update) showUpdateNotice(update);
   loadVersions(false);
   try {
     state.account = await call('restore_session');

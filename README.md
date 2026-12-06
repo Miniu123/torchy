@@ -38,6 +38,10 @@ Wieloplatformowy launcher do **Minecraft: Java Edition** (Windows, macOS, Linux)
   `.torchy-thumbs/` profilu), podgląd w oknie ze strzałkami, otwieranie w systemowej przeglądarce zdjęć, usuwanie do kosza.
 - **Powiadomienia systemowe**, gdy okno launchera jest w tle: koniec długiego pobierania, błąd przygotowania i gra
   zamknięta z błędem. Wyłącznik w Ustawieniach → Gra.
+- **Konta offline (alt)** w Ustawieniach → Konto: dodatkowe nazwy gracza do wyboru w „Graj jako” (też w menu konta).
+  Działają **tylko przy zalogowanym koncie Microsoft z Minecraft: Java Edition** — backend sprawdza sesję i własność gry
+  przed każdym uruchomieniem, więc to nie jest sposób na grę bez kupionej gry. Gra dostaje nazwę, standardowy offline UUID
+  i `userType=legacy`, **bez tokenu Microsoft**: działa singleplayer, LAN i serwery z `online-mode=false`, zwykłe serwery odmówią.
 - **Skróty klawiszowe**: Enter (Graj na ekranie Start), Ctrl+N (nowy profil), Ctrl+L (log), Ctrl+, (ustawienia),
   Ctrl+1–4 (sekcje), Esc (wstecz). Lista w Ustawieniach → Gra.
 - **Mody z Modrinth** (profile z Fabric/Quilt/Forge/NeoForge, przycisk „Mody”). Wyszukiwanie zgodne z wersją gry
@@ -55,9 +59,9 @@ Wieloplatformowy launcher do **Minecraft: Java Edition** (Windows, macOS, Linux)
 - **EULA**: okno z linkiem do oficjalnej, aktualnej EULA, wymagane zaznaczenie potwierdzenia, zapis wyłącznie `{accepted, acceptedAt}`
   i możliwość wycofania zgody. Backend odmawia pobierania i uruchamiania bez zgody. Zgoda jest sprawdzana też tuż przed startem gry.
 - **Ustawienia**: katalog gry (wybór lub domyślny dla systemu), Java (oficjalna od Mojang lub własna), RAM min/max z bezpiecznymi
-  wartościami domyślnymi 512/2048 MB, dodatkowe argumenty JVM z blokadą niebezpiecznych opcji, client ID.
+  wartościami domyślnymi 512/2048 MB, dodatkowe argumenty JVM z blokadą niebezpiecznych opcji.
   Zapis, przywrócenie domyślnych, usunięcie wszystkich danych launchera.
-- **Testy**: 76 testów jednostkowych oraz testy na żywych danych (metadane 26.3, 1.12.2, 1.7.10, indeks Javy
+- **Testy**: 78 testów jednostkowych oraz testy na żywych danych (metadane 26.3, 1.12.2, 1.7.10, indeks Javy
   i rozwiązywanie wszystkich modloaderów — bez pobierania plików gry Minecraft).
 - Aplikacja kompiluje się bez ostrzeżeń i startuje na Linuksie (CachyOS, WebKitGTK 2.54). UI komunikuje się z backendem,
   co potwierdza połączenie z `piston-meta.mojang.com` zaraz po starcie.
@@ -88,7 +92,7 @@ Te elementy wymagają skonfigurowanego i zatwierdzonego client ID (patrz niżej)
 
 ### Nie zaimplementowane
 
-- Automatyczna aktualizacja samego launchera (opis bezpiecznej konfiguracji niżej).
+- Pierwsze wydanie na GitHub (aktualizacje zadziałają od wersji, która je zainstaluje — opis niżej).
 - Anulowanie pobierania w trakcie, kilka gier naraz.
 - CurseForge (wymaga klucza API od CurseForge), eksport profilu do `.mrpack`.
 - Paczka Torchy dla „Trybu Torchy” (przełącznik już jest, sama paczka jeszcze nie).
@@ -141,7 +145,7 @@ przypadek, w którym launcher wykonuje kod pochodzący spoza Mojang. Profile van
 (formularz <https://aka.ms/mce-reviewappid>). Bez zatwierdzenia `api.minecraftservices.com` zwraca 403.
 Szczegółowa instrukcja: [docs/MICROSOFT_AUTH.md](docs/MICROSOFT_AUTH.md).
 
-Client ID podajesz w **Settings → Konto Microsoft** albo przez zmienną `TORCHY_MS_CLIENT_ID`.
+Client ID wbudowujesz przy kompilacji z pliku `src-tauri/ms-client-id.txt` albo podajesz w zmiennej `TORCHY_MS_CLIENT_ID`.
 
 ## Uruchomienie lokalne
 
@@ -227,12 +231,23 @@ cd src-tauri && cargo tauri icon icons/icon-source.png
 Podpisywanie kodu (Windows Authenticode, macOS Developer ID + notaryzacja) jest wymagane, żeby system nie ostrzegał użytkowników.
 Klucze podpisu przechowuj poza repozytorium (np. w sekretach CI).
 
-### Bezpieczne aktualizacje launchera (do zrobienia)
+### Aktualizacje launchera
 
-Zalecany sposób to `tauri-plugin-updater`. Aktualizacje są podpisane kluczem minisign
-(`cargo tauri signer generate`), w `tauri.conf.json` trafia tylko **klucz publiczny**,
-a klucz prywatny jest przechowywany wyłącznie w sekretach CI i podawany przez `TAURI_SIGNING_PRIVATE_KEY`.
-Endpoint aktualizacji musi działać po HTTPS. Launcher odrzuca aktualizacje bez poprawnego podpisu.
+Przy starcie Torchy pokazuje ekran ładowania z pochodnią i sprawdza
+`https://github.com/Miniu123/torchy/releases/latest/download/latest.json` (`tauri-plugin-updater`, limit 8 s; bez
+internetu albo bez wydania po prostu się uruchamia). Gdy jest nowsza wersja i włączone są automatyczne aktualizacje
+(Ustawienia → Gra → Aktualizacje launchera), pobiera ją z paskiem postępu, sprawdza podpis, instaluje i uruchamia się
+ponownie. Bez automatycznych aktualizacji pokazuje powiadomienie z przyciskiem „Zaktualizuj teraz”.
+
+- Paczki są podpisane kluczem minisign. W `tauri.conf.json` jest tylko **klucz publiczny**; launcher odrzuca paczkę
+  z niepasującym podpisem. Klucz prywatny leży w `~/.tauri/torchy.key` (poza repozytorium) — **zrób jego kopię**:
+  bez niego nie da się wydać aktualizacji, którą przyjmą zainstalowane launchery.
+- Sama instalacja działa w wersjach z instalatora: Windows (NSIS/MSI), macOS (.app) i Linux **AppImage**. Wersja
+  deweloperska (`cargo run`) i paczki .deb/.rpm tylko informują o nowej wersji.
+- Wydanie: podbij `version` w `src-tauri/tauri.conf.json` i `src-tauri/Cargo.toml`, potem `git tag v0.2.0 && git push --tags`.
+  Workflow `.github/workflows/release.yml` zbuduje instalatory na 3 systemach, podpisze je i opublikuje wydanie
+  z `latest.json`. Wymaga sekretów repozytorium: `TAURI_SIGNING_PRIVATE_KEY` (zawartość `~/.tauri/torchy.key`),
+  `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` (pusty) i `TORCHY_MS_CLIENT_ID`.
 
 ## Gdzie są dane
 
@@ -293,7 +308,8 @@ Ikona „Brak (vanilla)” jest własna — launcher nie używa grafik Mojang.
 - **Żadnych sekretów w kodzie**: w repozytorium nie ma client ID ani kluczy. Client ID nie jest sekretem; lokalne
   buildy mogą go wbudować z pliku `src-tauri/ms-client-id.txt`, który jest w `.gitignore` (w programie zapisany
   zakodowany, żeby nie był zwykłym tekstem).
-- Launcher nie zawiera funkcji omijających zabezpieczenia ani dających przewagę na serwerach.
+- Launcher nie zawiera funkcji omijających zabezpieczenia ani dających przewagę na serwerach. Konta offline (alt) nie omijają
+  weryfikacji: wymagają zalogowanego konta Microsoft z kupioną grą i nie dostają jego tokenu.
 
 ## Struktura
 
@@ -309,6 +325,8 @@ src-tauri/src/
   modrinth.rs mods.rs  API Modrinth, plan zależności, instalacja/aktualizacja/wyłączanie modów
   packs.rs             paczki zasobów i shadery z Modrinth (wersja gry, SHA-1 + SHA-512)
   screenshots.rs       galeria zrzutów ekranu: lista, miniatury JPEG z pamięcią podręczną, kosz
+  updater.rs           aktualizacje launchera z GitHub Releases (podpis minisign)
+  offline.rs           konta offline (alt): walidacja nazw, offline UUID
   mrpack.rs            import paczek Modrinth (.mrpack): walidacja, pobieranie, overrides
   profile_icon.rs      własne ikony profili: dekodowanie, kadrowanie, zapis PNG 128×128
   version_art.rs       grafiki wersji z ogłoszeń Mojang przerabiane na pixel-art (z pamięcią podręczną)

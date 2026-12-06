@@ -38,11 +38,10 @@ Nowe aplikacje muszą zostać dodane przez Mojang do listy dozwolonych, zanim mo
 
 Kolejność pierwszeństwa:
 
-1. **Settings → Konto Microsoft → Identyfikator aplikacji** (zapisywany w `settings.json`; to publiczny identyfikator, nie sekret),
-2. zmienna środowiskowa przy uruchomieniu: `TORCHY_MS_CLIENT_ID=<guid>`,
-3. identyfikator wbudowany przy kompilacji — najwygodniej: skopiuj `src-tauri/ms-client-id.example.txt` do
-   `src-tauri/ms-client-id.txt` i wpisz swój GUID. `build.rs` wbuduje go w plik binarny, więc nie trzeba nic wpisywać
-   w Settings ani ustawiać zmiennych. Plik jest w `.gitignore` i nie trafia do repozytorium (każdy, kto buduje Torchy,
+1. zmienna środowiskowa przy uruchomieniu: `TORCHY_MS_CLIENT_ID=<guid>`,
+2. identyfikator wbudowany przy kompilacji — najwygodniej: skopiuj `src-tauri/ms-client-id.example.txt` do
+   `src-tauri/ms-client-id.txt` i wpisz swój GUID. `build.rs` wbuduje go w plik binarny, więc nie trzeba ustawiać
+   zmiennych. W Ustawieniach nie ma już pola na client ID (stara wartość w `settings.json` jest ignorowana). Plik jest w `.gitignore` i nie trafia do repozytorium (każdy, kto buduje Torchy,
    używa własnej rejestracji). Zamiast pliku można podać zmienną przy kompilacji: `TORCHY_MS_CLIENT_ID=<guid> cargo tauri build`.
 
 W pliku binarnym ID jest zapisany zakodowany (XOR z kluczem losowanym przy każdej kompilacji), więc nie da się go

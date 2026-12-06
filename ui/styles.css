@@ -1090,3 +1090,37 @@ img.tile-art { object-fit: cover; }
 .shortcut-list dd { margin: 0; font-size: 13px; }
 kbd { display: inline-block; min-width: 22px; padding: 2px 7px; border-radius: 6px; font: 700 12px/1.4 ui-monospace, monospace; text-align: center; color: #f4ead8; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.16); border-bottom-width: 2px; }
 legend .i { vertical-align: -2px; }
+
+/* Offline alts (Settings → Konto) */
+.alt-list { list-style: none; margin: 4px 0 10px; padding: 0; display: grid; gap: 6px; }
+.alt-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 10px; background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.07); }
+.alt-row.is-active { border-color: rgba(255, 179, 71, 0.5); background: rgba(255, 179, 71, 0.08); }
+.alt-row input { accent-color: var(--accent); width: 16px; height: 16px; margin: 0; }
+.alt-row label { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; cursor: pointer; }
+.alt-row small { color: var(--muted); font-size: 12px; }
+.alt-add input { max-width: 260px; }
+.alt-locked { display: flex; align-items: center; gap: 8px; margin: 2px 0 8px; }
+.chip-offline { font-size: 10px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; padding: 1px 6px; border-radius: 999px; background: rgba(255, 215, 106, 0.16); color: var(--warn, #ffd76a); }
+
+/* Start-up screen (loading + update check) */
+.splash { position: fixed; inset: 0; z-index: 1000; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; background: radial-gradient(ellipse at 50% 45%, #1a1530 0%, #0b0d1c 55%, #05060d 100%); color: #f4ead8; transition: opacity 0.45s ease, visibility 0.45s; }
+.splash.leaving { opacity: 0; visibility: hidden; }
+.splash[hidden] { display: none; }
+body.splash-on { overflow: hidden; }
+.splash-glow { position: absolute; width: 360px; height: 360px; border-radius: 50%; background: radial-gradient(circle, rgba(255, 179, 71, 0.28), rgba(232, 57, 77, 0.08) 45%, transparent 70%); animation: splash-pulse 2.4s ease-in-out infinite; pointer-events: none; }
+.splash-torch { position: relative; height: 120px; display: grid; place-items: center; filter: drop-shadow(0 0 18px rgba(255, 160, 60, 0.55)); }
+.splash-torch .logo-torch { width: 60px; height: 120px; }
+.splash-torch .lt-flame { transform-origin: 50% 90%; animation: splash-flame 0.9s steps(3) infinite alternate; }
+.splash-title { position: relative; margin: 8px 0 0; font-size: 30px; font-weight: 900; letter-spacing: 0.32em; padding-left: 0.32em; }
+.splash-text { position: relative; margin: 0; font-size: 14px; font-weight: 700; color: var(--accent-strong, #ffc874); min-height: 1.4em; }
+.splash-sub { position: relative; margin: 0; font-size: 12px; color: var(--muted, #a59fb5); min-height: 1.3em; }
+.splash-bar { position: relative; width: min(320px, 70vw); height: 8px; border-radius: 4px; overflow: hidden; background: rgba(255, 255, 255, 0.1); }
+.splash-bar[hidden] { display: none; }
+.splash-fill { height: 100%; transform-origin: left; transform: scaleX(0.02); background: linear-gradient(90deg, var(--accent, #ffb347), var(--pvp, #e8394d)); transition: transform 0.2s; }
+@keyframes splash-pulse { 0%, 100% { transform: scale(0.92); opacity: 0.75; } 50% { transform: scale(1.06); opacity: 1; } }
+@keyframes splash-flame { from { transform: scaleY(0.94) translateY(0.4px); } to { transform: scaleY(1.06) translateY(-0.4px); } }
+@media (prefers-reduced-motion: reduce) {
+  .splash-glow, .splash-torch .lt-flame { animation: none; }
+  .splash { transition: none; }
+}
+body.splash-on .titlebar { z-index: 1001; }
