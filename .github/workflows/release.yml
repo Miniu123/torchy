@@ -4,7 +4,7 @@
 #
 # Required repository secrets (Settings → Secrets and variables → Actions):
 #   TAURI_SIGNING_PRIVATE_KEY           contents of ~/.tauri/torchy.key
-#   TAURI_SIGNING_PRIVATE_KEY_PASSWORD  its password (empty if none)
+#   TAURI_SIGNING_PRIVATE_KEY_PASSWORD  its password (only if the key has one)
 #   TORCHY_MS_CLIENT_ID                 Microsoft (Entra) client ID built into the app
 name: Release
 

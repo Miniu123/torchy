@@ -247,7 +247,7 @@ ponownie. Bez automatycznych aktualizacji pokazuje powiadomienie z przyciskiem �
 - Wydanie: podbij `version` w `src-tauri/tauri.conf.json` i `src-tauri/Cargo.toml`, potem `git tag v0.2.0 && git push --tags`.
   Workflow `.github/workflows/release.yml` zbuduje instalatory na 3 systemach, podpisze je i opublikuje wydanie
   z `latest.json`. Wymaga sekretów repozytorium: `TAURI_SIGNING_PRIVATE_KEY` (zawartość `~/.tauri/torchy.key`),
-  `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` (pusty) i `TORCHY_MS_CLIENT_ID`.
+  `TORCHY_MS_CLIENT_ID` oraz — tylko jeśli klucz ma hasło — `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`.
 
 ## Gdzie są dane
 
