@@ -1,0 +1,726 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Torchy • Java Edition</title>
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="js/app.js"></script>
+</head>
+<body data-view="home">
+  <a class="skip-link" href="#main">Przejdź do treści</a>
+
+  <!-- Decorative pixel landscape -->
+  <div class="scene" aria-hidden="true">
+    <svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" shape-rendering="crispEdges">
+      <defs>
+        <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#070a1c"/>
+          <stop offset="0.55" stop-color="#141535"/>
+          <stop offset="1" stop-color="#2b1d3c"/>
+        </linearGradient>
+        <radialGradient id="moonglow" cx="0.5" cy="0.5" r="0.5">
+          <stop offset="0" stop-color="#d9d6ff" stop-opacity="0.22"/>
+          <stop offset="1" stop-color="#d9d6ff" stop-opacity="0"/>
+        </radialGradient>
+        <radialGradient id="fireglow" cx="0.5" cy="0.5" r="0.5">
+          <stop offset="0" stop-color="#ff9a3c" stop-opacity="0.55"/>
+          <stop offset="0.45" stop-color="#ff7a2a" stop-opacity="0.18"/>
+          <stop offset="1" stop-color="#ff7a2a" stop-opacity="0"/>
+        </radialGradient>
+        <radialGradient id="lampglow" cx="0.5" cy="0.5" r="0.5">
+          <stop offset="0" stop-color="#ffc874" stop-opacity="0.5"/>
+          <stop offset="1" stop-color="#ffc874" stop-opacity="0"/>
+        </radialGradient>
+      </defs>
+      <rect width="1600" height="900" fill="url(#sky)"/>
+      <!-- stars -->
+      <g class="stars">
+        <rect x="660" y="76" width="4" height="4" fill="#ffffff" class="tw"/> <rect x="148" y="272" width="3" height="3" fill="#fff3d6"/> <rect x="1192" y="28" width="4" height="4" fill="#dfe6ff"/> <rect x="76" y="44" width="4" height="4" fill="#c9d4ff"/> <rect x="140" y="120" width="3" height="3" fill="#c9d4ff"/>
+        <rect x="120" y="288" width="3" height="3" fill="#dfe6ff" class="tw"/> <rect x="1288" y="320" width="4" height="4" fill="#ffffff"/> <rect x="1180" y="296" width="4" height="4" fill="#ffffff"/> <rect x="452" y="20" width="4" height="4" fill="#dfe6ff"/> <rect x="592" y="212" width="3" height="3" fill="#ffffff"/>
+        <rect x="1168" y="156" width="4" height="4" fill="#dfe6ff" class="tw"/> <rect x="208" y="296" width="4" height="4" fill="#dfe6ff"/> <rect x="760" y="48" width="4" height="4" fill="#ffffff"/> <rect x="1152" y="28" width="4" height="4" fill="#dfe6ff"/> <rect x="1016" y="348" width="4" height="4" fill="#c9d4ff"/>
+        <rect x="1588" y="160" width="4" height="4" fill="#c9d4ff" class="tw"/> <rect x="740" y="152" width="3" height="3" fill="#dfe6ff"/> <rect x="1428" y="396" width="3" height="3" fill="#ffffff"/> <rect x="1176" y="152" width="4" height="4" fill="#c9d4ff"/> <rect x="700" y="372" width="4" height="4" fill="#fff3d6"/>
+        <rect x="1244" y="36" width="3" height="3" fill="#c9d4ff" class="tw"/> <rect x="336" y="384" width="3" height="3" fill="#dfe6ff"/> <rect x="1000" y="212" width="3" height="3" fill="#ffffff"/> <rect x="1564" y="284" width="4" height="4" fill="#fff3d6"/> <rect x="696" y="352" width="3" height="3" fill="#c9d4ff"/>
+        <rect x="1184" y="408" width="4" height="4" fill="#ffffff" class="tw"/> <rect x="188" y="136" width="4" height="4" fill="#ffffff"/> <rect x="124" y="372" width="6" height="6" fill="#fff3d6"/> <rect x="1324" y="292" width="6" height="6" fill="#c9d4ff"/> <rect x="580" y="364" width="4" height="4" fill="#fff3d6"/>
+        <rect x="44" y="236" width="3" height="3" fill="#dfe6ff" class="tw"/> <rect x="1248" y="56" width="4" height="4" fill="#ffffff"/> <rect x="444" y="392" width="3" height="3" fill="#dfe6ff"/> <rect x="1512" y="124" width="4" height="4" fill="#c9d4ff"/> <rect x="1016" y="40" width="3" height="3" fill="#c9d4ff"/>
+        <rect x="820" y="280" width="3" height="3" fill="#dfe6ff" class="tw"/> <rect x="880" y="280" width="3" height="3" fill="#c9d4ff"/> <rect x="732" y="348" width="4" height="4" fill="#dfe6ff"/> <rect x="308" y="40" width="3" height="3" fill="#dfe6ff"/> <rect x="472" y="336" width="3" height="3" fill="#ffffff"/>
+        <rect x="992" y="300" width="3" height="3" fill="#fff3d6" class="tw"/> <rect x="576" y="0" width="3" height="3" fill="#c9d4ff"/> <rect x="1092" y="188" width="4" height="4" fill="#fff3d6"/> <rect x="256" y="352" width="4" height="4" fill="#ffffff"/> <rect x="932" y="396" width="6" height="6" fill="#c9d4ff"/>
+        <rect x="812" y="204" width="4" height="4" fill="#ffffff" class="tw"/> <rect x="984" y="324" width="4" height="4" fill="#ffffff"/> <rect x="388" y="32" width="3" height="3" fill="#c9d4ff"/> <rect x="332" y="56" width="3" height="3" fill="#ffffff"/> <rect x="208" y="0" width="4" height="4" fill="#dfe6ff"/>
+        <rect x="1096" y="48" width="3" height="3" fill="#ffffff" class="tw"/> <rect x="144" y="104" width="4" height="4" fill="#c9d4ff"/> <rect x="304" y="324" width="3" height="3" fill="#fff3d6"/> <rect x="1232" y="184" width="4" height="4" fill="#ffffff"/> <rect x="236" y="248" width="4" height="4" fill="#c9d4ff"/>
+        <rect x="988" y="156" width="3" height="3" fill="#dfe6ff" class="tw"/> <rect x="208" y="380" width="3" height="3" fill="#fff3d6"/> <rect x="980" y="352" width="3" height="3" fill="#ffffff"/> <rect x="420" y="268" width="3" height="3" fill="#dfe6ff"/> <rect x="1412" y="276" width="3" height="3" fill="#fff3d6"/>
+        <rect x="1316" y="44" width="6" height="6" fill="#fff3d6" class="tw"/> <rect x="1060" y="184" width="3" height="3" fill="#fff3d6"/> <rect x="1580" y="112" width="4" height="4" fill="#fff3d6"/> <rect x="1300" y="112" width="4" height="4" fill="#dfe6ff"/> <rect x="488" y="416" width="4" height="4" fill="#dfe6ff"/>
+        <rect x="408" y="264" width="4" height="4" fill="#fff3d6" class="tw"/> <rect x="1496" y="12" width="3" height="3" fill="#fff3d6"/> <rect x="964" y="132" width="3" height="3" fill="#fff3d6"/> <rect x="912" y="412" width="6" height="6" fill="#fff3d6"/> <rect x="744" y="40" width="3" height="3" fill="#ffffff"/>
+      </g>
+      <!-- pixel moon (in the free space of the top bar) -->
+      <circle cx="1190" cy="66" r="120" fill="url(#moonglow)" shape-rendering="auto"/>
+      <rect x="1162" y="38" width="56" height="56" fill="#ece8cf"/>
+      <rect x="1154" y="46" width="72" height="40" fill="#ece8cf"/>
+      <rect x="1170" y="30" width="40" height="72" fill="#ece8cf"/>
+      <rect x="1176" y="48" width="12" height="12" fill="#d3ceb0"/><rect x="1198" y="68" width="16" height="14" fill="#d3ceb0"/><rect x="1170" y="76" width="8" height="8" fill="#d3ceb0"/>
+      <!-- thin night clouds -->
+      <g fill="#262446" opacity="0.7">
+        <rect x="160" y="140" width="80" height="16"/><rect x="120" y="156" width="190" height="16"/>
+        <rect x="1060" y="250" width="140" height="14"/><rect x="1010" y="264" width="250" height="16"/>
+      </g>
+      <!-- far mountains -->
+      <polygon fill="#1d1f3d" points="0,560 240,300 420,460 560,220 760,430 940,320 1130,480 1300,330 1600,560 1600,900 0,900"/>
+      <!-- near mountains -->
+      <polygon fill="#161832" points="0,640 200,480 330,570 610,320 830,590 980,390 1210,640 1380,530 1600,640 1600,900 0,900"/>
+      <!-- trees left -->
+      <g fill="#0d1022">
+        <rect x="0" y="470" width="70" height="250"/><rect x="40" y="430" width="60" height="70"/>
+        <rect x="95" y="410" width="70" height="140"/><rect x="130" y="380" width="50" height="60"/>
+      </g>
+      <!-- trees right -->
+      <g fill="#0c0f20">
+        <rect x="1330" y="440" width="150" height="260"/><rect x="1365" y="400" width="80" height="60"/>
+        <rect x="1480" y="460" width="70" height="240"/><rect x="1500" y="420" width="40" height="50"/>
+        <rect x="1550" y="510" width="50" height="190"/>
+      </g>
+      <!-- grass (moonlit) -->
+      <polygon fill="#16281f" points="0,700 330,700 330,660 520,660 520,700 620,700 620,640 740,640 740,690 940,690 940,640 1100,640 1100,680 1260,680 1260,640 1600,640 1600,900 0,900"/>
+      <polygon fill="#11201a" points="0,730 280,730 280,760 600,760 600,740 1600,740 1600,900 0,900"/>
+      <!-- campfire on the left edge -->
+      <ellipse cx="40" cy="722" rx="190" ry="130" fill="url(#fireglow)" shape-rendering="auto" class="flicker"/>
+      <g class="fire">
+        <rect x="8" y="722" width="64" height="10" fill="#4a2f1b"/><rect x="0" y="716" width="28" height="8" fill="#6b4426"/><rect x="52" y="716" width="28" height="8" fill="#6b4426"/>
+        <rect x="22" y="690" width="36" height="26" fill="#ff7a2a"/><rect x="30" y="674" width="20" height="18" fill="#ffb347"/><rect x="35" y="662" width="10" height="14" fill="#ffe08a"/>
+        <rect x="14" y="700" width="9" height="16" fill="#e8394d"/><rect x="57" y="696" width="9" height="20" fill="#e8394d"/>
+      </g>
+      <!-- sword stuck in the ground on the right edge -->
+      <g class="sword">
+        <rect x="1562" y="640" width="8" height="100" fill="#b9c2de"/><rect x="1566" y="640" width="4" height="100" fill="#8b93b3"/>
+        <rect x="1546" y="632" width="40" height="8" fill="#6b4426"/><rect x="1560" y="608" width="12" height="24" fill="#4a2f1b"/><rect x="1558" y="600" width="16" height="10" fill="#e8394d"/>
+      </g>
+      <!-- dirt layers -->
+      <polygon fill="#1d1511" points="0,775 270,775 270,795 510,795 510,780 760,780 760,770 930,770 930,795 1160,795 1160,775 1600,775 1600,900 0,900"/>
+      <polygon fill="#150f0c" points="0,840 280,840 280,815 460,815 460,860 660,860 660,830 870,830 870,860 1060,860 1060,835 1290,835 1290,855 1600,855 1600,900 0,900"/>
+      <!-- fireflies -->
+      <g class="fireflies" fill="#ffd76a">
+        <rect x="22" y="520" width="5" height="5"/>
+        <rect x="48" y="600" width="5" height="5"/>
+        <rect x="30" y="420" width="5" height="5"/>
+        <rect x="1548" y="520" width="5" height="5"/>
+        <rect x="1580" y="450" width="5" height="5"/>
+        <rect x="1556" y="360" width="5" height="5"/>
+        <rect x="700" y="96" width="5" height="5"/>
+        <rect x="1340" y="100" width="5" height="5"/>
+      </g>
+    </svg>
+  </div>
+
+  <div class="app">
+    <header class="topbar">
+      <div class="hero">
+        <h1 class="logo"><svg class="logo-torch" viewBox="0 0 12 24" aria-hidden="true" focusable="false" shape-rendering="crispEdges"><g class="lt-flame"><rect x="6" y="0" width="1" height="1" fill="#ff7a2a"/><rect x="5" y="1" width="2" height="1" fill="#ff7a2a"/><rect x="5" y="2" width="1" height="1" fill="#ff7a2a"/><rect x="6" y="2" width="1" height="1" fill="#ffb347"/><rect x="7" y="2" width="1" height="1" fill="#ff7a2a"/><rect x="10" y="2" width="1" height="1" fill="#ff7a2a"/><rect x="4" y="3" width="1" height="1" fill="#ff7a2a"/><rect x="5" y="3" width="2" height="1" fill="#ffb347"/><rect x="7" y="3" width="1" height="1" fill="#ff7a2a"/><rect x="9" y="3" width="2" height="1" fill="#ff7a2a"/><rect x="4" y="4" width="1" height="1" fill="#ff7a2a"/><rect x="5" y="4" width="1" height="1" fill="#ffb347"/><rect x="6" y="4" width="1" height="1" fill="#ffd166"/><rect x="7" y="4" width="1" height="1" fill="#ffb347"/><rect x="8" y="4" width="2" height="1" fill="#ff7a2a"/><rect x="3" y="5" width="1" height="1" fill="#ff7a2a"/><rect x="4" y="5" width="1" height="1" fill="#ffb347"/><rect x="5" y="5" width="2" height="1" fill="#ffd166"/><rect x="7" y="5" width="2" height="1" fill="#ffb347"/><rect x="9" y="5" width="1" height="1" fill="#ff7a2a"/><rect x="3" y="6" width="1" height="1" fill="#ff7a2a"/><rect x="4" y="6" width="1" height="1" fill="#ffb347"/><rect x="5" y="6" width="1" height="1" fill="#ffd166"/><rect x="6" y="6" width="1" height="1" fill="#fff1c4"/><rect x="7" y="6" width="1" height="1" fill="#ffd166"/><rect x="8" y="6" width="1" height="1" fill="#ffb347"/><rect x="9" y="6" width="1" height="1" fill="#ff7a2a"/><rect x="2" y="7" width="1" height="1" fill="#e8394d"/><rect x="3" y="7" width="1" height="1" fill="#ff7a2a"/><rect x="4" y="7" width="1" height="1" fill="#ffb347"/><rect x="5" y="7" width="1" height="1" fill="#ffd166"/><rect x="6" y="7" width="1" height="1" fill="#fff1c4"/><rect x="7" y="7" width="1" height="1" fill="#ffd166"/><rect x="8" y="7" width="1" height="1" fill="#ffb347"/><rect x="9" y="7" width="1" height="1" fill="#ff7a2a"/><rect x="10" y="7" width="1" height="1" fill="#e8394d"/><rect x="2" y="8" width="1" height="1" fill="#e8394d"/><rect x="3" y="8" width="1" height="1" fill="#ff7a2a"/><rect x="4" y="8" width="1" height="1" fill="#ffb347"/><rect x="5" y="8" width="1" height="1" fill="#ffd166"/><rect x="6" y="8" width="2" height="1" fill="#fff1c4"/><rect x="8" y="8" width="1" height="1" fill="#ffd166"/><rect x="9" y="8" width="1" height="1" fill="#ffb347"/><rect x="10" y="8" width="1" height="1" fill="#e8394d"/><rect x="2" y="9" width="2" height="1" fill="#e8394d"/><rect x="4" y="9" width="1" height="1" fill="#ffb347"/><rect x="5" y="9" width="3" height="1" fill="#ffd166"/><rect x="8" y="9" width="1" height="1" fill="#ffb347"/><rect x="9" y="9" width="2" height="1" fill="#e8394d"/><rect x="3" y="10" width="1" height="1" fill="#e8394d"/><rect x="4" y="10" width="5" height="1" fill="#ffb347"/><rect x="9" y="10" width="1" height="1" fill="#e8394d"/></g><rect x="1" y="11" width="10" height="1" fill="#d2a676"/><rect x="2" y="12" width="8" height="1" fill="#8f6b46"/><rect x="3" y="13" width="6" height="1" fill="#5c4430"/><rect x="4" y="14" width="4" height="1" fill="#7a4e2c"/><rect x="4" y="15" width="2" height="1" fill="#3f2a1a"/><rect x="6" y="15" width="2" height="1" fill="#7a4e2c"/><rect x="4" y="16" width="4" height="1" fill="#7a4e2c"/><rect x="4" y="17" width="2" height="1" fill="#7a4e2c"/><rect x="6" y="17" width="2" height="1" fill="#3f2a1a"/><rect x="4" y="18" width="4" height="1" fill="#7a4e2c"/><rect x="5" y="19" width="2" height="1" fill="#7a4e2c"/><rect x="5" y="20" width="2" height="1" fill="#3f2a1a"/><rect x="5" y="21" width="2" height="1" fill="#7a4e2c"/><rect x="5" y="22" width="2" height="1" fill="#7a4e2c"/><rect x="4" y="23" width="4" height="1" fill="#d2a676"/></svg>TORCHY</h1>
+        <p class="subtitle">FOR JAVA EDITION</p>
+      </div>
+      <nav class="topnav" id="topnav" aria-label="Sekcje">
+        <button class="topnav-btn" data-nav="home" aria-current="page"><i data-icon="home"></i> Start</button>
+        <button class="topnav-btn" data-nav="play" data-match="play profile mods"><i data-icon="grid"></i> Profile</button>
+        <button class="topnav-btn" data-nav="cosmetics"><i data-icon="sparkle"></i> Cosmetics <span class="badge">DEMO</span></button>
+        <button class="topnav-btn" data-nav="settings"><i data-icon="gear"></i> Ustawienia</button>
+      </nav>
+      <div class="top-actions">
+        <button class="btn btn-small setup-chip" id="btn-setup-chip" hidden>Pierwsze kroki</button>
+        <button class="btn btn-small account-chip" id="btn-account" aria-haspopup="menu" aria-expanded="false">Konto</button>
+      </div>
+    </header>
+
+    <main id="main" tabindex="-1">
+      <!-- HOME -->
+      <section class="view view-home" id="view-home" aria-label="Start">
+        <section class="panel versions-panel" aria-labelledby="vp-title">
+          <div class="vp-head">
+            <h2 class="eyebrow vp-title" id="vp-title" tabindex="-1">WERSJE GRY</h2>
+            <span class="vp-selected" id="vp-selected"></span>
+          </div>
+          <ul class="tiles" id="vp-tiles" aria-label="Wersje główne"></ul>
+          <p class="hint" id="vp-msg"></p>
+          <p class="hint vp-credit" id="vp-credit" hidden>Grafiki wersji: Mojang Studios (ogłoszenia aktualizacji), przerobione na pixel-art.</p>
+        </section>
+
+        <div class="panel play-bar">
+          <h2 class="eyebrow" id="home-title">GRAJ</h2>
+          <button class="btn btn-primary btn-launch play-btn" id="btn-home-play">
+            <span class="play-icon" id="home-play-icon" aria-hidden="true"></span>
+            <span class="play-text">
+              <span class="launch-main" id="home-play-main"><i data-icon="play"></i> PLAY</span>
+              <span class="play-name" id="home-play-name">Ładowanie…</span>
+              <span class="play-sub" id="home-play-sub"></span>
+            </span>
+          </button>
+          <div class="play-bar-status">
+            <div class="menu-status">
+              <span class="dot" id="home-dot" aria-hidden="true"></span>
+              <span id="home-status" role="status" aria-live="polite">ŁADOWANIE…</span>
+              <span class="menu-actions" id="home-status-actions"></span>
+            </div>
+            <div class="mini-progress" id="home-progress" hidden>
+              <div class="progress" aria-hidden="true"><div class="progress-fill" id="home-progress-fill"></div></div>
+            </div>
+          </div>
+          <div class="pp-head">
+            <h3 class="vd-sub" id="pp-title">Wersja</h3>
+            <button class="btn btn-icon pp-more" id="pp-manage" title="Profile tej wersji" aria-label="Zarządzaj profilami tej wersji"><i data-icon="more"></i></button>
+          </div>
+          <ul class="sv-list" id="sv-list" aria-labelledby="pp-title"></ul>
+          <div class="pp-pick" id="pp-pick">
+            <h3 class="vd-sub" id="pp-pick-title">Profil</h3>
+            <div class="pp-groups" id="pp-profiles" role="group" aria-labelledby="pp-pick-title"></div>
+            <p class="hint pp-none" id="pp-none" hidden></p>
+          </div>
+        </div>
+      </section>
+
+      <!-- PROFILES -->
+      <section class="view" id="view-play" aria-labelledby="play-title" hidden>
+        <div class="panel wide">
+          <div class="view-head">
+            <h2 id="play-title" tabindex="-1">Profile</h2>
+            <div class="head-tools">
+              <button class="btn btn-small" id="btn-global-folders" aria-haspopup="menu" aria-expanded="false"><i data-icon="folder"></i> Foldery <i data-icon="chevron"></i></button>
+              <button class="btn btn-small" id="btn-import-pack" title="Utwórz profil z paczki Modrinth (.mrpack)"><i data-icon="download"></i> Importuj .mrpack</button>
+              <button class="btn btn-primary btn-small" id="btn-new-profile"><i data-icon="plus"></i> Nowy profil</button>
+            </div>
+          </div>
+          <p class="muted view-intro">Każdy profil ma własną wersję, modloader, światy i mody. Kliknij okładkę, aby otworzyć szczegóły.</p>
+
+          <div class="notice" id="play-notice" hidden></div>
+
+          <div class="pf-toolbar" role="search">
+            <label class="sr-only" for="pf-search">Szukaj profilu</label>
+            <input id="pf-search" type="search" placeholder="Szukaj profilu, wersji, grupy…" autocomplete="off" spellcheck="false">
+            <label class="sr-only" for="pf-sort">Sortowanie</label>
+            <select id="pf-sort">
+              <option value="played">Ostatnio grane</option>
+              <option value="name">Nazwa A–Z</option>
+              <option value="version">Wersja (najnowsze)</option>
+              <option value="time">Najdłużej grane</option>
+              <option value="created">Ostatnio utworzone</option>
+            </select>
+            <label class="sr-only" for="pf-loader">Modloader</label>
+            <select id="pf-loader">
+              <option value="">Wszystkie modloadery</option>
+              <option value="vanilla">Vanilla</option>
+              <option value="fabric">Fabric</option>
+              <option value="quilt">Quilt</option>
+              <option value="forge">Forge</option>
+              <option value="neoforge">NeoForge</option>
+            </select>
+            <button class="pp-chip on pf-version" id="pf-version" hidden></button>
+            <span class="pf-count muted" id="pf-count" aria-live="polite"></span>
+          </div>
+
+          <div class="profile-groups" id="profile-list"></div>
+
+        </div>
+      </section>
+
+      <!-- ONE PROFILE -->
+      <section class="view" id="view-profile" aria-labelledby="pv-title" hidden>
+        <div class="panel wide">
+          <div class="view-head">
+            <button class="btn btn-ghost" data-nav="play" aria-label="Wróć do listy profili"><i data-icon="back"></i> Profile</button>
+            <div class="head-tools">
+              <button class="btn btn-small" id="pv-edit"><i data-icon="edit"></i> Edytuj</button>
+              <button class="btn btn-small" id="pv-folders" aria-haspopup="menu" aria-expanded="false"><i data-icon="folder"></i> Foldery <i data-icon="chevron"></i></button>
+              <button class="btn btn-small" id="pv-more" aria-haspopup="menu" aria-expanded="false" aria-label="Więcej opcji profilu"><i data-icon="more"></i></button>
+            </div>
+          </div>
+
+          <div class="pv-banner" id="pv-banner">
+            <button class="pv-icon empty" id="pv-icon" type="button" aria-label="Dodaj własną ikonę profilu"></button>
+            <div class="pv-banner-text">
+              <p class="vd-kicker" id="pv-kicker"></p>
+              <h2 class="pv-name" id="pv-title" tabindex="-1">Profil</h2>
+              <p class="vd-meta" id="pv-meta"></p>
+            </div>
+            <div class="pv-banner-actions" id="pv-actions"></div>
+          </div>
+
+          <div class="tabs" role="tablist" aria-label="Sekcje profilu">
+            <button class="tab" role="tab" id="ptab-overview" aria-controls="ppanel-overview" aria-selected="true">Przegląd</button>
+            <button class="tab" role="tab" id="ptab-worlds" aria-controls="ppanel-worlds" aria-selected="false" tabindex="-1">Światy <span id="pv-world-count"></span></button>
+            <button class="tab" role="tab" id="ptab-mods" aria-controls="ppanel-mods" aria-selected="false" tabindex="-1">Mody <span id="pv-mod-count"></span></button>
+          </div>
+
+          <div role="tabpanel" id="ppanel-overview" aria-labelledby="ptab-overview">
+            <dl class="pv-stats" id="pv-stats"></dl>
+            <h3 class="vd-sub">Ustawienia uruchamiania</h3>
+            <dl class="pv-settings" id="pv-settings"></dl>
+            <h3 class="vd-sub">Notatki</h3>
+            <p class="pv-notes" id="pv-notes"></p>
+          </div>
+
+          <div role="tabpanel" id="ppanel-worlds" aria-labelledby="ptab-worlds" hidden>
+            <div class="pv-toolbar">
+              <p class="hint grow">Kopia zapasowa zapisuje świat jako plik .zip w folderze <code>backups</code> profilu. Przywrócona kopia trafia do nowego folderu i niczego nie nadpisuje. Usunięte światy idą do kosza systemowego.</p>
+              <button class="btn btn-small" data-folder="saves" id="pv-open-saves"><i data-icon="folder"></i> Folder światów</button>
+            </div>
+            <ul class="pv-list" id="pv-worlds" aria-label="Światy"></ul>
+            <h3 class="vd-sub">Kopie zapasowe</h3>
+            <ul class="pv-list" id="pv-backups" aria-label="Kopie zapasowe"></ul>
+            <button class="btn btn-small" data-folder="backups" id="pv-open-backups"><i data-icon="folder"></i> Folder kopii</button>
+          </div>
+
+          <div role="tabpanel" id="ppanel-mods" aria-labelledby="ptab-mods" hidden>
+            <p class="muted" id="pv-mods-text"></p>
+            <button class="btn btn-primary btn-small" id="pv-open-mods"><i data-icon="mods"></i> Zarządzaj modami</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- MODS of a profile -->
+      <section class="view" id="view-mods" aria-labelledby="mods-title" hidden>
+        <div class="panel wide">
+          <div class="view-head">
+            <button class="btn btn-ghost" id="mods-back" aria-label="Wróć"><i data-icon="back"></i> <span id="mods-back-label">Profile</span></button>
+            <h2 id="mods-title" tabindex="-1">Mody</h2>
+            <div class="head-tools">
+              <button class="btn btn-small" id="mods-folder"><i data-icon="folder"></i> Folder mods</button>
+            </div>
+          </div>
+          <p class="muted" id="mods-sub"></p>
+
+          <div class="tabs" role="tablist" aria-label="Mody profilu">
+            <button class="tab" role="tab" id="tab-installed" aria-controls="panel-installed" aria-selected="true">Zainstalowane <span id="installed-count"></span></button>
+            <button class="tab" role="tab" id="tab-browse" aria-controls="panel-browse" aria-selected="false" tabindex="-1">Przeglądaj Modrinth</button>
+          </div>
+
+          <div role="tabpanel" id="panel-installed" aria-labelledby="tab-installed">
+            <div class="inline toolbar">
+              <button class="btn btn-small" id="btn-check-updates"><i data-icon="refresh"></i> Sprawdź aktualizacje</button>
+              <span class="hint" id="updates-msg" role="status" aria-live="polite"></span>
+            </div>
+            <ul class="mod-list" id="installed-list" aria-label="Zainstalowane mody"></ul>
+          </div>
+
+          <div role="tabpanel" id="panel-browse" aria-labelledby="tab-browse" hidden>
+            <form class="inline toolbar" id="mod-search-form" role="search">
+              <label class="sr-only" for="mod-query">Szukaj modów</label>
+              <input id="mod-query" type="search" placeholder="Szukaj modów na Modrinth…" autocomplete="off">
+              <label class="sr-only" for="mod-sort">Sortowanie</label>
+              <select id="mod-sort" class="sort-select">
+                <option value="relevance">Trafność</option>
+                <option value="downloads">Najpopularniejsze</option>
+                <option value="follows">Najczęściej obserwowane</option>
+                <option value="updated">Ostatnio zaktualizowane</option>
+                <option value="newest">Najnowsze</option>
+              </select>
+              <button class="btn btn-primary btn-small" type="submit">Szukaj</button>
+            </form>
+            <p class="hint" id="search-msg" role="status" aria-live="polite"></p>
+            <ul class="mod-list" id="search-results" aria-label="Wyniki wyszukiwania"></ul>
+            <div class="center"><button class="btn btn-small" id="btn-more" hidden>Więcej wyników</button></div>
+            <p class="disclaimer">Wyniki i pliki pochodzą z Modrinth (modrinth.com). Mody tworzą niezależni autorzy — instaluj tylko te, którym ufasz. Wymagane zależności są dobierane automatycznie.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- COSMETICS (DEMO) -->
+      <section class="view" id="view-cosmetics" aria-labelledby="cos-title" hidden>
+        <div class="panel wide">
+          <div class="view-head">
+            <button class="btn btn-ghost" data-nav="home" aria-label="Wróć do menu głównego"><i data-icon="back"></i> Start</button>
+            <h2 id="cos-title" tabindex="-1">Cosmetics <span class="badge">DEMO</span></h2>
+          </div>
+          <div class="demo-banner" role="note">
+            <strong>Funkcja demonstracyjna.</strong> Kosmetyki wymagałyby własnego serwera i modyfikacji klienta — prototyp ich nie zawiera
+            i niczego nie zmienia w grze. Skórkę i pelerynę ustawisz w oficjalnym profilu na minecraft.net.
+          </div>
+          <ul class="cards cosmetics" aria-label="Przykładowe kosmetyki (demo)">
+            <li class="card demo"><div class="swatch s1" aria-hidden="true"></div><h3>Peleryna „Pixel Dawn”</h3><button class="btn btn-small" disabled>Załóż (demo)</button></li>
+            <li class="card demo"><div class="swatch s2" aria-hidden="true"></div><h3>Aura „Moss”</h3><button class="btn btn-small" disabled>Załóż (demo)</button></li>
+            <li class="card demo"><div class="swatch s3" aria-hidden="true"></div><h3>Emotka „Wave”</h3><button class="btn btn-small" disabled>Załóż (demo)</button></li>
+          </ul>
+          <button class="btn btn-small" data-link="minecraft">Otwórz minecraft.net</button>
+        </div>
+      </section>
+
+      <!-- SETTINGS -->
+      <section class="view" id="view-settings" aria-labelledby="set-title" hidden>
+        <div class="panel wide">
+          <div class="view-head">
+            <h2 id="set-title" tabindex="-1">Ustawienia</h2>
+          </div>
+
+          <div class="tabs" role="tablist" aria-label="Kategorie ustawień" id="settings-tabs">
+            <button class="tab" role="tab" id="stab-account" aria-controls="spanel-account" aria-selected="true">Konto i EULA</button>
+            <button class="tab" role="tab" id="stab-game" aria-controls="spanel-game" aria-selected="false" tabindex="-1">Gra</button>
+            <button class="tab" role="tab" id="stab-perf" aria-controls="spanel-perf" aria-selected="false" tabindex="-1">Pamięć i Java</button>
+            <button class="tab" role="tab" id="stab-data" aria-controls="spanel-data" aria-selected="false" tabindex="-1">Dane</button>
+          </div>
+
+          <form id="settings-form" novalidate>
+            <div role="tabpanel" id="spanel-account" aria-labelledby="stab-account">
+              <fieldset>
+                <legend>Konto Microsoft</legend>
+                <div class="account-box" id="set-account"></div>
+                <div class="field">
+                  <label for="in-client-id">Identyfikator aplikacji Azure (client ID)</label>
+                  <input id="in-client-id" name="msClientId" autocomplete="off" spellcheck="false" placeholder="00000000-0000-0000-0000-000000000000" aria-describedby="client-id-hint">
+                  <p class="hint" id="client-id-hint">
+                    Wymagany do logowania. To publiczny identyfikator, nie sekret. Aplikacja musi być zarejestrowana w Microsoft Entra
+                    i zatwierdzona przez Mojang do użycia Minecraft API — szczegóły w docs/MICROSOFT_AUTH.md.
+                    <span id="client-id-source"></span>
+                  </p>
+                  <div class="inline">
+                    <button type="button" class="btn btn-small" data-link="azure_register">Jak zarejestrować aplikację</button>
+                    <button type="button" class="btn btn-small" data-link="app_review">Formularz zgody Mojang</button>
+                    <button type="button" class="btn btn-small" data-link="account_consent">Zarządzaj zgodami konta</button>
+                  </div>
+                </div>
+              </fieldset>
+              <fieldset>
+                <legend>EULA Minecrafta</legend>
+                <div class="account-box" id="set-eula"></div>
+              </fieldset>
+            </div>
+
+            <div role="tabpanel" id="spanel-game" aria-labelledby="stab-game" hidden>
+              <fieldset>
+                <legend>Pliki gry</legend>
+                <div class="field">
+                  <label for="in-game-dir">Katalog danych gry (wspólny dla profili)</label>
+                  <div class="inline">
+                    <input id="in-game-dir" readonly aria-describedby="game-dir-hint">
+                    <button type="button" class="btn btn-small" id="btn-pick-dir">Wybierz…</button>
+                    <button type="button" class="btn btn-small" id="btn-default-dir">Domyślny</button>
+                  </div>
+                  <p class="hint" id="game-dir-hint"></p>
+                  <p class="hint">Tu trafiają wersje, biblioteki, assety i Java. Światy, mody i ustawienia gry są w folderze każdego profilu.</p>
+                </div>
+                <div class="field">
+                  <span class="label">Szybkie otwieranie folderów</span>
+                  <div class="inline">
+                    <button type="button" class="btn btn-small" data-folder="data">Dane gry</button>
+                    <button type="button" class="btn btn-small" data-folder="profiles">Wszystkie profile</button>
+                    <button type="button" class="btn btn-small" data-folder="launcher">Launcher (ustawienia, logi)</button>
+                  </div>
+                </div>
+              </fieldset>
+              <fieldset>
+                <legend>Lista wersji</legend>
+                <div class="checks">
+                  <label><input type="checkbox" id="chk-snapshots"> Pokaż snapshoty</label>
+                  <label><input type="checkbox" id="chk-historical"> Pokaż wersje historyczne (alpha/beta)</label>
+                  <label><input type="checkbox" id="chk-version-art"> Grafiki wersji z ogłoszeń aktualizacji Mojang (w stylu pixel-art)</label>
+                </div>
+                <p class="hint">Zmiana zapisuje się od razu. Grafiki są pobierane z launchercontent.mojang.com (jak w oficjalnym launcherze),
+                  przerabiane na pixel-art i trzymane w pamięci podręcznej launchera. Starsze wersje (przed 1.13) mają grafikę generowaną.</p>
+              </fieldset>
+            </div>
+
+            <div role="tabpanel" id="spanel-perf" aria-labelledby="stab-perf" hidden>
+              <fieldset>
+                <legend>Pamięć (domyślna dla profili)</legend>
+                <div class="field two">
+                  <div>
+                    <label for="in-mem-min">Minimalna (MB)</label>
+                    <input id="in-mem-min" type="number" min="256" max="65536" step="128" inputmode="numeric">
+                  </div>
+                  <div>
+                    <label for="in-mem-max">Maksymalna (MB)</label>
+                    <input id="in-mem-max" type="number" min="512" max="65536" step="256" inputmode="numeric" aria-describedby="mem-hint">
+                    <input id="range-mem-max" type="range" min="1024" max="16384" step="256" aria-label="Pamięć maksymalna — suwak">
+                  </div>
+                  <p class="hint" id="mem-hint">Bezpieczna wartość domyślna: 512–2048 MB. Profile z modami zwykle potrzebują 4096 MB lub więcej — ustawisz to w profilu.</p>
+                </div>
+                <div class="field">
+                  <label for="in-jvm">Dodatkowe argumenty JVM</label>
+                  <input id="in-jvm" spellcheck="false" autocomplete="off" placeholder="np. -XX:+UseG1GC" aria-describedby="jvm-hint">
+                  <p class="hint" id="jvm-hint">Ze względów bezpieczeństwa launcher blokuje m.in. -javaagent, -agentpath, -XX:OnError i zmianę classpath. RAM ustawiasz polami powyżej.</p>
+                </div>
+              </fieldset>
+              <fieldset>
+                <legend>Java</legend>
+                <div class="field">
+                  <label for="in-java">Plik wykonywalny Javy</label>
+                  <div class="inline">
+                    <input id="in-java" readonly placeholder="Oficjalna Java od Mojang (automatycznie)" aria-describedby="java-hint">
+                    <button type="button" class="btn btn-small" id="btn-pick-java">Wskaż…</button>
+                    <button type="button" class="btn btn-small" id="btn-auto-java">Automatycznie</button>
+                  </div>
+                  <p class="hint" id="java-hint"></p>
+                </div>
+              </fieldset>
+            </div>
+
+            <div class="form-actions sticky-actions" id="settings-actions">
+              <button type="submit" class="btn btn-primary btn-small" id="btn-save">Zapisz ustawienia</button>
+              <button type="button" class="btn btn-small" id="btn-revert" hidden>Cofnij zmiany</button>
+              <p class="form-msg" id="settings-msg" role="status" aria-live="polite"></p>
+            </div>
+          </form>
+
+          <div role="tabpanel" id="spanel-data" aria-labelledby="stab-data" hidden>
+            <fieldset>
+              <legend>Przywracanie</legend>
+              <p class="muted">Przywraca domyślne ustawienia launchera. Profile, logowanie i zgoda na EULA pozostają.</p>
+              <button type="button" class="btn btn-small" id="btn-reset">Przywróć ustawienia domyślne</button>
+            </fieldset>
+            <fieldset>
+              <legend>Usuwanie danych launchera</legend>
+              <p class="muted">Usuwa ustawienia, potwierdzenie EULA, zapamiętane logowanie (z magazynu sekretów systemu) i log uruchomienia. Profile (światy, mody) i pliki gry pozostają.</p>
+              <button type="button" class="btn btn-danger btn-small" id="btn-delete-all">Usuń wszystkie dane launchera</button>
+            </fieldset>
+            <p class="disclaimer">Torchy nie jest oficjalnym produktem Minecraft. Nie jest zatwierdzony przez Mojang ani Microsoft ani z nimi powiązany.</p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <section class="log-drawer" id="log-drawer" aria-labelledby="log-title" hidden>
+      <div class="log-drawer-head">
+        <h2 class="log-title" id="log-title" tabindex="-1"><i data-icon="log"></i> Log uruchomienia <span class="muted" id="log-count"></span></h2>
+        <p class="play-msg" id="play-msg" role="status" aria-live="polite"></p>
+        <button class="btn btn-small" id="btn-copy-log"><i data-icon="copy"></i> Kopiuj</button>
+        <button class="btn btn-ghost btn-small btn-icon" id="btn-close-log" aria-label="Zamknij log"><i data-icon="close"></i></button>
+      </div>
+      <div class="progress-wrap" id="progress-wrap" hidden>
+        <div class="progress-label">
+          <span id="progress-label">Przygotowywanie…</span>
+          <span id="progress-detail"></span>
+        </div>
+        <div class="progress" role="progressbar" id="progress-bar" aria-labelledby="progress-label" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+          <div class="progress-fill" id="progress-fill"></div>
+        </div>
+      </div>
+      <pre class="log" id="log" tabindex="0" aria-label="Log uruchomienia"></pre>
+      <p class="hint">Token dostępu jest w logu zawsze ukryty.</p>
+    </section>
+
+    <footer class="statusbar" aria-label="Pasek statusu">
+      <span id="sb-launcher"></span>
+      <span class="sep" aria-hidden="true">•</span>
+      <span id="sb-version">Wersja gry: —</span>
+      <span class="sep" aria-hidden="true">•</span>
+      <span id="sb-login">Niezalogowano</span>
+      <span class="sep" aria-hidden="true">•</span>
+      <span id="sb-profile">Profil: —</span>
+      <span class="sb-spacer"></span>
+      <span id="sb-game" class="sb-game"></span>
+      <button class="sb-btn" id="sb-log" aria-expanded="false" aria-controls="log-drawer"><i data-icon="log"></i> Log</button>
+    </footer>
+  </div>
+
+  <!-- EULA dialog -->
+  <dialog id="eula-dialog" aria-labelledby="eula-title" aria-describedby="eula-desc">
+    <form method="dialog" class="dialog-body" id="eula-form">
+      <h2 id="eula-title">EULA Minecrafta</h2>
+      <div id="eula-desc">
+        <p>Aby pobrać i uruchomić Minecraft: Java Edition, musisz zapoznać się z aktualną Umową licencyjną użytkownika końcowego (EULA) Minecrafta i ją zaakceptować.</p>
+        <p>Launcher nie zawiera treści EULA. Obowiązuje wyłącznie jej aktualna, oficjalna wersja:</p>
+        <p><button type="button" class="link-btn" data-link="eula">Otwórz oficjalną EULA Minecrafta (minecraft.net)</button></p>
+        <p class="muted">Kliknięcie w launcherze nie zastępuje Twoich obowiązków wynikających z EULA. Launcher zapisze lokalnie tylko to, że potwierdziłeś zapoznanie się z EULA, oraz datę. Zgodę możesz w każdej chwili wycofać w Settings.</p>
+      </div>
+      <label class="check-row">
+        <input type="checkbox" id="eula-check">
+        Zapoznałem(-am) się z EULA Minecrafta i akceptuję jej warunki.
+      </label>
+      <div class="dialog-actions">
+        <button type="button" class="btn btn-small" id="eula-decline">Nie akceptuję</button>
+        <button type="button" class="btn btn-primary btn-small" id="eula-accept" disabled>Akceptuję</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Sign-in dialog -->
+  <dialog id="signin-dialog" aria-labelledby="signin-title">
+    <div class="dialog-body">
+      <h2 id="signin-title">Logowanie Microsoft</h2>
+      <p>Otworzyliśmy stronę logowania Microsoft w Twojej przeglądarce. Hasło wpisujesz wyłącznie na stronie Microsoft — launcher nigdy o nie nie prosi.</p>
+      <p class="muted" id="signin-status" role="status" aria-live="polite">Czekam na zakończenie logowania w przeglądarce…</p>
+      <div class="dialog-actions">
+        <button type="button" class="btn btn-small" id="signin-cancel">Anuluj</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Profile dialog -->
+  <dialog id="profile-dialog" class="dialog-wide dialog-xl" aria-labelledby="pd-title">
+    <form class="dialog-body" id="profile-form" novalidate>
+      <h2 id="pd-title">Nowy profil</h2>
+
+      <div class="pd-grid">
+        <div class="pd-main">
+          <div class="field two pd-namegroup">
+            <div>
+              <label for="pd-name">Nazwa profilu</label>
+              <input id="pd-name" maxlength="48" autocomplete="off" required>
+            </div>
+            <div>
+              <label for="pd-group">Grupa <span class="muted">(opcjonalnie)</span></label>
+              <input id="pd-group" maxlength="32" autocomplete="off" list="pd-groups" placeholder="np. Mody, Serwery">
+              <datalist id="pd-groups"></datalist>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="pd-version">Wersja Minecraft: Java Edition</label>
+            <div class="pd-version-row">
+              <input id="pd-vsearch" type="search" placeholder="Filtruj, np. 1.20" autocomplete="off" spellcheck="false" aria-label="Filtruj listę wersji">
+              <select id="pd-version"></select>
+            </div>
+            <div class="checks">
+              <label><input type="checkbox" id="pd-snapshots"> Snapshoty</label>
+              <label><input type="checkbox" id="pd-historical"> Wersje historyczne</label>
+            </div>
+          </div>
+
+          <fieldset class="loader-set">
+            <legend>Modloader</legend>
+            <div class="loader-options" role="radiogroup" aria-describedby="pd-loader-hint">
+              <label class="loader-opt"><input type="radio" name="pd-loader" value="vanilla" checked><span><i class="lp-icon lp-vanilla" aria-hidden="true"></i><b>Brak</b><small>czysta gra</small></span></label>
+              <label class="loader-opt"><input type="radio" name="pd-loader" value="fabric"><span><i class="lp-icon lp-fabric" aria-hidden="true"></i><b>Fabric</b><small>lekki</small></span></label>
+              <label class="loader-opt"><input type="radio" name="pd-loader" value="quilt"><span><i class="lp-icon lp-quilt" aria-hidden="true"></i><b>Quilt</b><small>+ Fabric</small></span></label>
+              <label class="loader-opt" title="Forge — obsługa eksperymentalna"><input type="radio" name="pd-loader" value="forge"><span><i class="lp-icon lp-forge" aria-hidden="true"></i><b>Forge</b><small>beta</small></span></label>
+              <label class="loader-opt" title="NeoForge — obsługa eksperymentalna"><input type="radio" name="pd-loader" value="neoforge"><span><i class="lp-icon lp-neoforge" aria-hidden="true"></i><b>NeoForge</b><small>beta</small></span></label>
+            </div>
+            <div class="field" id="pd-loader-version-field" hidden>
+              <label for="pd-loader-version">Wersja modloadera</label>
+              <select id="pd-loader-version"></select>
+            </div>
+            <p class="hint" id="pd-loader-hint">Bez modloadera profil uruchamia czystą grę.</p>
+          </fieldset>
+        </div>
+
+        <div class="pd-side">
+          <div class="pd-preview" id="pd-preview" aria-hidden="true">
+            <div class="pd-preview-text">
+              <span class="pd-preview-name" id="pd-preview-name"></span>
+              <span class="pd-preview-meta" id="pd-preview-meta"></span>
+            </div>
+          </div>
+          <fieldset class="pd-covers">
+            <legend>Okładka</legend>
+            <div class="cover-options" id="pd-covers"></div>
+          </fieldset>
+          <div class="field">
+            <label for="pd-notes">Notatki <span class="muted">(opcjonalnie)</span></label>
+            <textarea id="pd-notes" rows="3" maxlength="1000" placeholder="np. adres serwera, lista rzeczy do zrobienia"></textarea>
+          </div>
+        </div>
+      </div>
+
+      <details class="advanced">
+        <summary>Zaawansowane (pamięć, Java, okno gry, argumenty JVM)</summary>
+        <div class="field two">
+          <div>
+            <label for="pd-mem-min">Pamięć minimalna (MB)</label>
+            <input id="pd-mem-min" type="number" min="256" max="65536" step="128" placeholder="z ustawień">
+          </div>
+          <div>
+            <label for="pd-mem-max">Pamięć maksymalna (MB)</label>
+            <input id="pd-mem-max" type="number" min="512" max="65536" step="256" placeholder="z ustawień">
+          </div>
+          <p class="hint">Puste pola = wartości z Settings. Modpacki zwykle potrzebują 4096–8192 MB.</p>
+        </div>
+        <div class="field two">
+          <div>
+            <label for="pd-width">Szerokość okna gry</label>
+            <input id="pd-width" type="number" min="320" max="7680" step="1" placeholder="domyślna">
+          </div>
+          <div>
+            <label for="pd-height">Wysokość okna gry</label>
+            <input id="pd-height" type="number" min="240" max="4320" step="1" placeholder="domyślna">
+          </div>
+        </div>
+        <div class="field">
+          <label for="pd-java">Java tego profilu</label>
+          <div class="inline">
+            <input id="pd-java" readonly placeholder="z ustawień (automatycznie)">
+            <button type="button" class="btn btn-small" id="pd-java-pick">Wybierz…</button>
+            <button type="button" class="btn btn-small" id="pd-java-clear">Wyczyść</button>
+          </div>
+        </div>
+        <div class="field">
+          <label for="pd-jvm">Argumenty JVM tego profilu</label>
+          <input id="pd-jvm" spellcheck="false" autocomplete="off" placeholder="puste = z ustawień">
+        </div>
+      </details>
+
+      <p class="err-text" id="pd-error" role="alert"></p>
+      <div class="dialog-actions">
+        <button type="button" class="btn btn-small" id="pd-cancel">Anuluj</button>
+        <button type="submit" class="btn btn-primary btn-small" id="pd-save">Utwórz profil</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Mod install plan -->
+  <dialog id="mod-plan-dialog" class="dialog-wide" aria-labelledby="mp-plan-title">
+    <form method="dialog" class="dialog-body">
+      <h2 id="mp-plan-title">Instalacja modów</h2>
+      <div id="mp-plan-body"></div>
+      <div class="dialog-actions">
+        <button value="cancel" class="btn btn-small">Anuluj</button>
+        <button value="ok" class="btn btn-primary btn-small" id="mp-plan-ok">Zainstaluj</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- First steps -->
+  <dialog id="pack-dialog" class="dialog-wide" aria-labelledby="pack-title">
+    <form method="dialog" class="dialog-body" id="pack-form" novalidate>
+      <p class="vd-kicker">PACZKA MODRINTH</p>
+      <h2 id="pack-title">Import paczki</h2>
+      <p class="muted" id="pack-summary"></p>
+      <dl class="pack-facts" id="pack-facts"></dl>
+      <div class="field">
+        <label for="pack-name">Nazwa nowego profilu</label>
+        <input id="pack-name" maxlength="48" autocomplete="off" spellcheck="false">
+      </div>
+      <fieldset class="pack-optional" id="pack-optional-set" hidden>
+        <legend>Pliki opcjonalne</legend>
+        <p class="hint">Autor paczki oznaczył je jako opcjonalne. Odznacz te, których nie chcesz.</p>
+        <div class="checks" id="pack-optional"></div>
+      </fieldset>
+      <ul class="pack-warnings" id="pack-warnings"></ul>
+      <details class="pack-more" id="pack-blocked-details" hidden>
+        <summary>Pliki, które zostaną pominięte</summary>
+        <ul id="pack-blocked"></ul>
+      </details>
+      <div class="pack-ack" id="pack-ack-row" hidden>
+        <details class="pack-more">
+          <summary>Pliki .jar z archiwum paczki</summary>
+          <ul id="pack-jars"></ul>
+        </details>
+        <label><input type="checkbox" id="pack-ack"> Rozumiem, że te pliki nie są sprawdzane i ufam autorowi paczki.</label>
+      </div>
+      <p class="hint">Pliki są pobierane tylko z cdn.modrinth.com i sprawdzane sumami SHA-1 i SHA-512 z paczki.</p>
+      <p class="form-msg err-text" id="pack-error" role="alert"></p>
+      <div class="dialog-actions">
+        <button value="cancel" class="btn btn-small">Anuluj</button>
+        <button value="ok" class="btn btn-primary btn-small" id="pack-ok">Importuj</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="setup-dialog" class="dialog-wide" aria-labelledby="setup-title">
+    <div class="dialog-body">
+      <h2 id="setup-title">Pierwsze kroki</h2>
+      <p class="muted">Cztery kroki do pierwszej gry. Możesz wrócić tu w każdej chwili przyciskiem „Pierwsze kroki”.</p>
+      <ol class="steps" id="setup-steps"></ol>
+      <div class="dialog-actions">
+        <button type="button" class="btn btn-small" id="setup-close">Zamknij</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Confirm dialog -->
+  <dialog id="confirm-dialog" aria-labelledby="confirm-title" aria-describedby="confirm-text">
+    <form method="dialog" class="dialog-body">
+      <h2 id="confirm-title">Potwierdź</h2>
+      <p id="confirm-text"></p>
+      <div class="dialog-actions">
+        <button value="cancel" class="btn btn-small">Anuluj</button>
+        <button value="ok" class="btn btn-danger btn-small" id="confirm-ok">Potwierdź</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div class="toasts" id="toasts" role="alert" aria-live="assertive"></div>
+</body>
+</html>

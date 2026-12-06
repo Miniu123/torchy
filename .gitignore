@@ -1,0 +1,10 @@
+# build output
+src-tauri/target/
+src-tauri/gen/schemas/
+# partial downloads
+*.part-*
+# local editor / assistant settings
+.claude/
+# OS clutter
+.DS_Store
+Thumbs.db
