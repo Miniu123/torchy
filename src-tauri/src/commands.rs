@@ -53,6 +53,7 @@ pub struct AppInfo {
     eula_url: &'static str,
     client_id_source: Option<ClientIdSource>,
     official_java_available: bool,
+    torchy_mod: crate::torchy_mode::TorchyModInfo,
 }
 
 #[tauri::command]
@@ -68,6 +69,7 @@ pub fn app_info(state: State<'_, AppState>) -> AppInfo {
         eula_url: EULA_URL,
         client_id_source: settings.effective_client_id().map(|(_, s)| s),
         official_java_available: crate::minecraft::java::platform_key().is_some(),
+        torchy_mod: crate::torchy_mode::info(),
     }
 }
 
@@ -975,6 +977,10 @@ pub async fn play(app: AppHandle, state: State<'_, AppState>, profile_id: String
 
     // Consent could have been revoked while files were downloading.
     state.eula.require()?;
+
+    // Tryb Torchy: add or remove the Torchy Client mod for this profile.
+    let mod_store = ModStore::new(&state.profiles.profile_dir(&profile.id)?, &game_dir);
+    crate::torchy_mode::apply(&state.http, &profile, &mod_store, settings.torchy_mode, &|m| say(m)).await?;
 
     let args = build_args(
         &prepared,

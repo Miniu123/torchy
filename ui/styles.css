@@ -1047,11 +1047,12 @@ img.tile-art { object-fit: cover; }
 /* Torchy mode switch under PLAY (placeholder for the future Torchy pack) */
 .torchy-mode { display: grid; grid-template-columns: auto auto minmax(0, 1fr); align-items: center; gap: 4px 10px; padding: 9px 12px; border-radius: 10px; background: linear-gradient(90deg, rgba(255, 179, 71, 0.09), rgba(232, 57, 77, 0.07)); border: 1px solid rgba(255, 179, 71, 0.18); }
 .torchy-mode .switch { gap: 9px; }
-.tm-label { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 800; letter-spacing: 0.02em; }
+.tm-label { white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 800; letter-spacing: 0.02em; }
 .tm-label .i { color: var(--accent); }
 .torchy-mode input:not(:checked) ~ .tm-label .i { color: var(--muted); }
-.badge-soon { font-size: 10px; font-weight: 800; letter-spacing: 0.08em; padding: 2px 7px; border-radius: 999px; color: var(--accent-ink); background: linear-gradient(90deg, var(--accent), #ff8a5c); }
+.badge-soon { justify-self: end; font-size: 10px; font-weight: 800; letter-spacing: 0.08em; padding: 2px 7px; border-radius: 999px; color: var(--accent-ink); background: linear-gradient(90deg, var(--accent), #ff8a5c); }
 .tm-hint { grid-column: 1 / -1; font-size: 12px; }
+.tm-hint .link-btn { font-size: 12px; margin-left: 4px; }
 
 /* Profile add-ons: mods, resource packs, shaders */
 .addon-cards { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 10px; }

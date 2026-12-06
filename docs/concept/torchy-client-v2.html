@@ -1,0 +1,606 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<title>Torchy Client v2.0 — koncept interfejsu</title>
+<!--
+  Koncept graficzny (nie działający mod). Cała grafika jest rysowana w tym pliku:
+  pixel-art, ikony i czcionka 5×7 są własne, bez tekstur Mojang.
+  Render: 1920×1080 (np. WebKitGTK albo zrzut przeglądarki).
+-->
+<style>
+  :root {
+    --navy: #0D1021; --navy2: #13182E; --or: #FF8A00; --gold: #FFB800;
+    --txt: #ECE6DC; --mut: #9AA0BD; --line: rgba(255, 184, 0, 0.28);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1920px; height: 1080px; overflow: hidden; background: #000; }
+  body { font-family: "Fira Sans", "Inter", sans-serif; color: var(--txt); position: relative; }
+  canvas.pt { display: block; image-rendering: pixelated; }
+  #scene { position: absolute; inset: 0; image-rendering: pixelated; }
+  .shade { position: absolute; inset: 0;
+    background: radial-gradient(ellipse 60% 70% at 50% 50%, rgba(6, 7, 18, 0.55), rgba(6, 7, 18, 0.18) 75%); }
+
+  .hud { position: absolute; background: rgba(13, 16, 33, 0.74); border: 1px solid rgba(255, 255, 255, 0.09);
+    border-radius: 10px; box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35); }
+  .hud-title { display: flex; align-items: center; gap: 10px; padding: 12px 14px 8px; border-bottom: 1px solid rgba(255, 255, 255, 0.06); }
+  .hud-title .bar { width: 4px; height: 16px; background: linear-gradient(var(--gold), var(--or)); border-radius: 2px; }
+
+  /* top-left header */
+  #brand { left: 36px; top: 30px; padding: 14px 18px 14px 14px; display: flex; gap: 14px; align-items: center;
+    border-color: var(--line); }
+  #brand .info { font-size: 15px; color: var(--mut); margin-top: 8px; letter-spacing: 0.01em; }
+  #brand .info b { color: var(--txt); font-weight: 600; }
+  #brand .info .sep { color: rgba(255, 184, 0, 0.5); margin: 0 7px; }
+  #brand .info .good { color: #7CE38B; }
+
+  /* armor + potions */
+  #armor { left: 36px; top: 200px; width: 318px; }
+  .arow { display: grid; grid-template-columns: 34px 1fr auto; align-items: center; gap: 10px; padding: 9px 14px; }
+  .segs { display: grid; grid-template-columns: repeat(10, 1fr); gap: 3px; height: 10px; }
+  .segs i { border-radius: 2px; background: rgba(255, 255, 255, 0.08); }
+  .segs i.on { background: linear-gradient(var(--gold), var(--or)); box-shadow: 0 0 6px rgba(255, 138, 0, 0.45); }
+  .segs i.mid { background: linear-gradient(#ffd76a, #ff9f1a); opacity: 0.55; }
+  .anum { font: 600 13px "Fira Sans Compressed", "Fira Sans", sans-serif; color: var(--mut); min-width: 58px; text-align: right; }
+  .anum b { color: var(--txt); }
+  #potions { left: 36px; top: 474px; width: 318px; }
+  .prow { display: grid; grid-template-columns: 34px 1fr auto; align-items: center; gap: 10px; padding: 9px 14px; }
+  .pname { font-weight: 600; font-size: 16px; }
+  .psub { font-size: 12px; color: var(--mut); }
+  .ptime { font: 700 17px "Fira Sans Compressed", sans-serif; color: var(--gold); font-variant-numeric: tabular-nums; }
+  .pbar { grid-column: 2 / 4; height: 3px; border-radius: 2px; background: rgba(255, 255, 255, 0.08); overflow: hidden; margin-top: -2px; }
+  .pbar i { display: block; height: 100%; background: linear-gradient(90deg, var(--or), var(--gold)); }
+
+  /* minimaps */
+  #mapRound { right: 36px; top: 28px; width: 232px; height: 270px; padding: 10px; border-radius: 14px; }
+  #mapSquare { right: 284px; top: 28px; width: 196px; height: 270px; padding: 10px; border-radius: 14px; }
+  .mapcap { font-size: 13px; color: var(--mut); text-align: center; margin-top: 8px; font-variant-numeric: tabular-nums; }
+  .mapcap b { color: var(--txt); font-weight: 600; }
+
+  /* keystrokes */
+  #keys { right: 36px; top: 330px; width: 322px; padding: 14px; }
+  .krow { display: grid; gap: 8px; margin-top: 8px; }
+  .key { height: 70px; border-radius: 9px; background: rgba(13, 16, 33, 0.9); border: 1px solid rgba(255, 255, 255, 0.14);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; font-weight: 700; font-size: 22px; color: #fff; }
+  .key.down { background: linear-gradient(rgba(255, 184, 0, 0.32), rgba(255, 138, 0, 0.22)); border-color: var(--gold);
+    box-shadow: 0 0 14px rgba(255, 138, 0, 0.45), inset 0 0 0 1px rgba(255, 230, 160, 0.25); }
+  .key small { font-size: 13px; font-weight: 600; color: var(--mut); margin-top: 3px; }
+  .key.down small { color: #ffe2a6; }
+  .key.space { height: 40px; }
+  .key.space span { width: 46%; height: 4px; border-radius: 2px; background: rgba(255, 255, 255, 0.7); }
+
+  #cps { position: absolute; right: 26px; bottom: 22px; padding: 7px 12px; border-radius: 8px;
+    background: linear-gradient(var(--gold), var(--or)); color: #2a1404; font: 800 15px "Fira Sans", sans-serif; letter-spacing: 0.06em;
+    box-shadow: 0 0 18px rgba(255, 138, 0, 0.5); }
+
+  /* hotbar */
+  #hotbar { position: absolute; left: 50%; bottom: 20px; transform: translateX(-50%); display: flex; gap: 4px; padding: 5px;
+    background: rgba(8, 10, 22, 0.7); border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 8px; }
+  #hotbar .slot { width: 52px; height: 52px; border-radius: 5px; background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.08);
+    display: flex; align-items: center; justify-content: center; }
+  #hotbar .slot.sel { border: 2px solid var(--gold); box-shadow: 0 0 12px rgba(255, 184, 0, 0.55); }
+
+  /* mods menu */
+  #menu { position: absolute; left: 466px; top: 118px; width: 988px; border-radius: 16px;
+    background: linear-gradient(180deg, rgba(19, 24, 46, 0.94), rgba(13, 16, 33, 0.95));
+    border: 1px solid rgba(255, 184, 0, 0.5);
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.4), 0 0 46px rgba(255, 138, 0, 0.22), 0 30px 80px rgba(0, 0, 0, 0.55);
+    display: flex; flex-direction: column; overflow: hidden; }
+  #menu::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 3px;
+    background: linear-gradient(90deg, transparent, var(--or), var(--gold), var(--or), transparent); }
+  .mhead { display: flex; align-items: center; gap: 14px; padding: 20px 24px 14px; }
+  .mhead .sub { font-size: 14px; color: var(--mut); margin-top: 6px; }
+  .mhead .grow { flex: 1; }
+  .xbtn { width: 38px; height: 38px; border-radius: 9px; border: 1px solid rgba(255, 255, 255, 0.14); display: flex; align-items: center; justify-content: center;
+    color: var(--mut); font-size: 22px; }
+  .count { font-size: 13px; color: var(--mut); padding: 7px 12px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.1); }
+  .count b { color: var(--gold); }
+  .mtools { display: flex; gap: 14px; align-items: center; padding: 0 24px 14px; }
+  .search { flex: 1; height: 44px; border-radius: 10px; background: rgba(5, 6, 16, 0.65); border: 1px solid rgba(255, 184, 0, 0.35);
+    display: flex; align-items: center; gap: 10px; padding: 0 14px; color: #8d92ad; font-size: 16px; }
+  .search .caret { width: 2px; height: 20px; background: var(--gold); margin-left: -6px; }
+  .search kbd { margin-left: auto; }
+  kbd { font: 700 12px "Fira Sans", sans-serif; color: var(--txt); padding: 3px 7px; border-radius: 5px; background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.18); border-bottom-width: 2px; }
+  .tabs { display: flex; gap: 6px; padding: 0 24px 16px; border-bottom: 1px solid rgba(255, 255, 255, 0.07); }
+  .tab { padding: 9px 18px; border-radius: 9px; font-weight: 600; font-size: 15px; color: var(--mut); border: 1px solid transparent; }
+  .tab.on { background: linear-gradient(var(--gold), var(--or)); color: #2a1404; box-shadow: 0 0 14px rgba(255, 138, 0, 0.35); }
+  .tab:not(.on) { border-color: rgba(255, 255, 255, 0.08); }
+  .tab em { font-style: normal; font-size: 12px; opacity: 0.7; margin-left: 5px; }
+
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 16px 24px; flex: 1; align-content: start; }
+  .card { border-radius: 12px; background: rgba(255, 255, 255, 0.035); border: 1px solid rgba(255, 255, 255, 0.08);
+    padding: 14px 16px; display: grid; grid-template-columns: 46px 1fr auto; gap: 4px 14px; align-items: center; }
+  .card.on { border-color: rgba(255, 184, 0, 0.32); background: linear-gradient(135deg, rgba(255, 138, 0, 0.08), rgba(255, 255, 255, 0.02)); }
+  .card .ic { width: 46px; height: 46px; border-radius: 10px; background: rgba(5, 6, 16, 0.6); border: 1px solid rgba(255, 184, 0, 0.25);
+    display: flex; align-items: center; justify-content: center; grid-row: 1 / 3; }
+  .card h3 { font-size: 17px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+  .chip { font-size: 11.5px; font-weight: 700; color: var(--gold); padding: 2px 7px; border-radius: 5px; border: 1px solid rgba(255, 184, 0, 0.4);
+    background: rgba(255, 184, 0, 0.08); letter-spacing: 0.02em; }
+  .card p { font-size: 13px; color: var(--mut); }
+  .tog { grid-row: 1 / 3; grid-column: 3; display: flex; align-items: center; gap: 9px; font-weight: 800; font-size: 13px; color: var(--gold); }
+  .sw { width: 50px; height: 26px; border-radius: 13px; background: linear-gradient(90deg, var(--or), var(--gold)); position: relative;
+    box-shadow: 0 0 12px rgba(255, 138, 0, 0.45); }
+  .sw::after { content: ""; position: absolute; right: 3px; top: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff7e6;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4); }
+  .slider { grid-column: 2 / 4; display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: center; margin-top: 8px;
+    font-size: 12.5px; color: var(--mut); }
+  .slider b { color: var(--txt); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .track { height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.1); position: relative; }
+  .track i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 3px; background: linear-gradient(90deg, var(--or), var(--gold)); }
+  .track i::after { content: ""; position: absolute; right: -8px; top: -5px; width: 16px; height: 16px; border-radius: 50%;
+    background: #fff7e6; border: 3px solid var(--or); box-shadow: 0 0 8px rgba(255, 138, 0, 0.6); }
+
+  .card.wide { grid-column: 1 / 3; grid-template-columns: 46px 1fr auto auto; }
+  .card.wide .tog { grid-column: 4; }
+  .xprev { grid-column: 3; grid-row: 1 / 4; display: flex; gap: 14px; align-items: center; margin-right: 18px; }
+  .xbox { width: 150px; height: 104px; border-radius: 10px; border: 1px solid rgba(255, 184, 0, 0.3); overflow: hidden; position: relative; }
+  .xbox canvas { position: absolute; inset: 0; }
+  .xopts { display: grid; gap: 8px; font-size: 12.5px; color: var(--mut); }
+  .sw-row { display: flex; gap: 6px; }
+  .sw-row i { width: 20px; height: 20px; border-radius: 5px; border: 2px solid rgba(255, 255, 255, 0.15); }
+  .sw-row i.sel { border-color: #fff; box-shadow: 0 0 8px rgba(255, 184, 0, 0.7); }
+  .styles { display: flex; gap: 6px; }
+  .styles span { padding: 3px 8px; border-radius: 6px; border: 1px solid rgba(255, 255, 255, 0.12); color: var(--txt); font-weight: 600; }
+  .styles span.sel { border-color: var(--gold); color: var(--gold); background: rgba(255, 184, 0, 0.08); }
+
+  .help { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 14px 24px; border-top: 1px solid rgba(255, 184, 0, 0.25);
+    background: rgba(5, 6, 16, 0.55); font-size: 13.5px; color: var(--mut); white-space: nowrap; }
+  .help .line2 { flex-basis: 100%; height: 0; }
+  .help b { color: var(--txt); font-weight: 600; }
+  .help .pipe { color: rgba(255, 184, 0, 0.55); }
+  .help .theme { display: inline-flex; align-items: center; gap: 6px; }
+  .help .dot { width: 11px; height: 11px; border-radius: 3px; display: inline-block; border: 1px solid rgba(255, 255, 255, 0.25); }
+</style>
+</head>
+<body>
+<canvas id="scene" width="1920" height="1080"></canvas>
+<div class="shade"></div>
+
+<!-- top-left: client header -->
+<div class="hud" id="brand">
+  <canvas class="pt icon" data-icon="torch" data-s="3"></canvas>
+  <div>
+    <canvas class="pt" data-t="TORCHY CLIENT V2.0" data-s="4" data-c="#FFB800" data-c2="#FF8A00"></canvas>
+    <div class="info">Wersja: <b>26.2 (Chaos Cubed)</b><span class="sep">|</span>FPS: <b class="good">340</b><span class="sep">|</span>Ping: <b class="good">12ms</b></div>
+  </div>
+</div>
+
+<!-- mid-left: armor status -->
+<div class="hud" id="armor">
+  <div class="hud-title"><span class="bar"></span><canvas class="pt" data-t="ARMOR STATUS" data-s="2" data-c="#ECE6DC"></canvas></div>
+  <div class="arow"><canvas class="pt icon" data-icon="helmet" data-s="4"></canvas><div class="segs" data-v="8.8"></div><span class="anum"><b>358</b>/407</span></div>
+  <div class="arow"><canvas class="pt icon" data-icon="chest" data-s="4"></canvas><div class="segs" data-v="8.6"></div><span class="anum"><b>512</b>/592</span></div>
+  <div class="arow"><canvas class="pt icon" data-icon="legs" data-s="4"></canvas><div class="segs" data-v="10"></div><span class="anum"><b>555</b>/555</span></div>
+  <div class="arow"><canvas class="pt icon" data-icon="boots" data-s="4"></canvas><div class="segs" data-v="6.2"></div><span class="anum"><b>298</b>/481</span></div>
+</div>
+
+<!-- mid-left: potion status -->
+<div class="hud" id="potions">
+  <div class="hud-title"><span class="bar"></span><canvas class="pt" data-t="POTION STATUS" data-s="2" data-c="#ECE6DC"></canvas></div>
+  <div class="prow"><canvas class="pt icon" data-icon="potion" data-pc="#E8394D" data-s="4"></canvas><div><div class="pname">Siła II</div><div class="psub">Mikstura siły</div></div><span class="ptime">2:45</span><div class="pbar"><i style="width:61%"></i></div></div>
+  <div class="prow"><canvas class="pt icon" data-icon="potion" data-pc="#5CC8FF" data-s="4"></canvas><div><div class="pname">Szybkość II</div><div class="psub">Mikstura szybkości</div></div><span class="ptime">1:12</span><div class="pbar"><i style="width:27%"></i></div></div>
+  <div class="prow"><canvas class="pt icon" data-icon="potion" data-pc="#FF8A00" data-s="4"></canvas><div><div class="pname">Odporność na ogień</div><div class="psub">Efekt I</div></div><span class="ptime">6:30</span><div class="pbar"><i style="width:82%"></i></div></div>
+</div>
+
+<!-- top-right: minimaps -->
+<div class="hud" id="mapSquare">
+  <canvas id="mapSq" width="176" height="176"></canvas>
+  <div class="mapcap"><b>X</b> 128 &nbsp;<b>Y</b> 64 &nbsp;<b>Z</b> −342</div>
+  <div class="mapcap">Biom: <b>Równiny</b></div>
+</div>
+<div class="hud" id="mapRound">
+  <canvas id="mapRd" width="212" height="212"></canvas>
+  <div class="mapcap">Punkt: <b style="color:#FFB800">Baza</b> · 86 m</div>
+  <div class="mapcap">Dzień 214 · <b>19:42</b></div>
+</div>
+
+<!-- right: keystrokes -->
+<div class="hud" id="keys">
+  <div class="hud-title" style="padding:0 0 10px;margin:-2px 0 2px"><span class="bar"></span><canvas class="pt" data-t="KEYSTROKES" data-s="2" data-c="#ECE6DC"></canvas></div>
+  <div class="krow" style="grid-template-columns:1fr 1fr 1fr"><span></span><div class="key down">W</div><span></span></div>
+  <div class="krow" style="grid-template-columns:1fr 1fr 1fr"><div class="key">A</div><div class="key">S</div><div class="key down">D</div></div>
+  <div class="krow" style="grid-template-columns:1fr 1fr"><div class="key down">LMB<small>12 CPS</small></div><div class="key">RMB<small>8 CPS</small></div></div>
+  <div class="krow"><div class="key space"><span></span></div></div>
+</div>
+<div id="cps">CPS 12 | 8</div>
+
+<!-- hotbar -->
+<div id="hotbar">
+  <div class="slot sel"><canvas class="pt icon" data-icon="sword" data-s="4"></canvas></div>
+  <div class="slot"><canvas class="pt icon" data-icon="bow" data-s="4"></canvas></div>
+  <div class="slot"><canvas class="pt icon" data-icon="apple" data-s="4"></canvas></div>
+  <div class="slot"><canvas class="pt icon" data-icon="potion" data-pc="#E8394D" data-s="4"></canvas></div>
+  <div class="slot"><canvas class="pt icon" data-icon="block" data-s="4"></canvas></div>
+  <div class="slot"><canvas class="pt icon" data-icon="pearl" data-s="4"></canvas></div>
+  <div class="slot"></div><div class="slot"></div>
+  <div class="slot"><canvas class="pt icon" data-icon="torch" data-s="2"></canvas></div>
+</div>
+
+<!-- center: mods menu -->
+<div id="menu">
+  <div class="mhead">
+    <canvas class="pt icon" data-icon="torch" data-s="2"></canvas>
+    <div class="grow">
+      <canvas class="pt" data-t="TORCHY MODS MENU" data-s="4" data-c="#FFB800" data-c2="#FF8A00"></canvas>
+      <div class="sub">Moduły klienta · motyw Torchy Theme</div>
+    </div>
+    <span class="count"><b>7</b> z 7 włączonych</span>
+    <span class="xbtn">×</span>
+  </div>
+  <div class="mtools">
+    <div class="search"><canvas class="pt icon" data-icon="search" data-s="3"></canvas><span class="caret"></span>Szukaj modów...<kbd>Ctrl F</kbd></div>
+  </div>
+  <div class="tabs">
+    <span class="tab on">Wszystkie<em>7</em></span><span class="tab">HUD<em>4</em></span><span class="tab">PvP<em>2</em></span><span class="tab">Wydajność<em>1</em></span><span class="tab">Inne<em>1</em></span>
+  </div>
+  <div class="grid">
+    <div class="card on">
+      <div class="ic"><canvas class="pt icon" data-icon="key" data-s="4"></canvas></div>
+      <h3>Keystrokes <span class="chip">skrót: K</span></h3>
+      <div class="tog">WŁ.<span class="sw"></span></div>
+      <p>Wciśnięte klawisze i licznik CPS na ekranie</p>
+      <div class="slider"><span>Skala</span><span class="track"><i style="width:55%"></i></span><b>110%</b></div>
+    </div>
+    <div class="card on">
+      <div class="ic"><canvas class="pt icon" data-icon="chest" data-s="4"></canvas></div>
+      <h3>Armor Status</h3>
+      <div class="tog">WŁ.<span class="sw"></span></div>
+      <p>Wytrzymałość zbroi i przedmiotu w ręce</p>
+      <div class="slider"><span>Przezroczystość</span><span class="track"><i style="width:78%"></i></span><b>78%</b></div>
+    </div>
+    <div class="card on">
+      <div class="ic"><canvas class="pt icon" data-icon="potion" data-pc="#E8394D" data-s="4"></canvas></div>
+      <h3>Potion Status</h3>
+      <div class="tog">WŁ.<span class="sw"></span></div>
+      <p>Aktywne efekty z czasem do końca</p>
+      <div class="slider"><span>Ostrzeżenie przed końcem</span><span class="track"><i style="width:30%"></i></span><b>10 s</b></div>
+    </div>
+    <div class="card on">
+      <div class="ic"><canvas class="pt icon" data-icon="map" data-s="4"></canvas></div>
+      <h3>Minimap &amp; Waypoints <span class="chip">skrót: M</span></h3>
+      <div class="tog">WŁ.<span class="sw"></span></div>
+      <p>Mapa terenu i własne punkty (bez radaru graczy)</p>
+      <div class="slider"><span>Przybliżenie</span><span class="track"><i style="width:45%"></i></span><b>2×</b></div>
+    </div>
+    <div class="card on">
+      <div class="ic"><canvas class="pt icon" data-icon="bolt" data-s="4"></canvas></div>
+      <h3>FPS Boost &amp; Optifine</h3>
+      <div class="tog">WŁ.<span class="sw"></span></div>
+      <p>Szybsze renderowanie, dynamiczne oświetlenie, zoom</p>
+      <div class="slider"><span>Limit FPS</span><span class="track"><i style="width:100%"></i></span><b>bez limitu</b></div>
+    </div>
+    <div class="card on">
+      <div class="ic"><canvas class="pt icon" data-icon="feather" data-s="4"></canvas></div>
+      <h3>Physics &amp; Animations</h3>
+      <div class="tog">WŁ.<span class="sw"></span></div>
+      <p>Płynne animacje ręki, cząsteczek i przedmiotów</p>
+      <div class="slider"><span>Styl animacji</span><span class="track"><i style="width:65%"></i></span><b>1.7</b></div>
+    </div>
+    <div class="card on wide">
+      <div class="ic"><canvas class="pt icon" data-icon="cross" data-s="4"></canvas></div>
+      <h3>Crosshair Customizer</h3>
+      <div class="xprev">
+        <div class="xbox"><canvas id="xhair" width="150" height="104"></canvas></div>
+        <div class="xopts">
+          <div class="styles"><span>Kropka</span><span class="sel">Krzyż + kropka</span><span>Okrąg</span></div>
+          <div class="sw-row"><i style="background:#FFB800" class="sel"></i><i style="background:#FF8A00"></i><i style="background:#fff"></i><i style="background:#7CE38B"></i><i style="background:#5CC8FF"></i><i style="background:#E8394D"></i></div>
+        </div>
+      </div>
+      <div class="tog">WŁ.<span class="sw"></span></div>
+      <p>Własny celownik: kształt, kolor, przerwa i obrys</p>
+      <div class="slider" style="grid-column:2 / 3"><span>Rozmiar</span><span class="track"><i style="width:40%"></i></span><b>6 px</b></div>
+    </div>
+  </div>
+  <div class="help">
+    <span>[Skrót: <kbd>PRAWY SHIFT</kbd> / <kbd>ESC</kbd>]</span>
+    <span class="pipe">|</span>
+    <span>Kliknij i przeciągnij, aby modyfikować pozycję UI (GUI Editor: skrót <kbd>L</kbd> / <kbd>DRAG</kbd>)</span>
+    <span class="line2"></span>
+    <span class="theme">Kolory i motyw: <b>Torchy Theme</b> <i class="dot" style="background:#FF8A00"></i>Pomarańczowy <i class="dot" style="background:#FFB800"></i>Złoty <i class="dot" style="background:#13182E"></i>Granat</span>
+  </div>
+</div>
+
+<script>
+'use strict';
+// ---------- 5x7 pixel font ----------
+const F = {
+  A: '.###.,#...#,#...#,#####,#...#,#...#,#...#', B: '####.,#...#,#...#,####.,#...#,#...#,####.',
+  C: '.###.,#...#,#....,#....,#....,#...#,.###.', D: '####.,#...#,#...#,#...#,#...#,#...#,####.',
+  E: '#####,#....,#....,####.,#....,#....,#####', F: '#####,#....,#....,####.,#....,#....,#....',
+  G: '.###.,#...#,#....,#.###,#...#,#...#,.####', H: '#...#,#...#,#...#,#####,#...#,#...#,#...#',
+  I: '.###.,..#..,..#..,..#..,..#..,..#..,.###.', J: '..###,...#.,...#.,...#.,#..#.,#..#.,.##..',
+  K: '#...#,#..#.,#.#..,##...,#.#..,#..#.,#...#', L: '#....,#....,#....,#....,#....,#....,#####',
+  M: '#...#,##.##,#.#.#,#.#.#,#...#,#...#,#...#', N: '#...#,##..#,#.#.#,#..##,#...#,#...#,#...#',
+  O: '.###.,#...#,#...#,#...#,#...#,#...#,.###.', P: '####.,#...#,#...#,####.,#....,#....,#....',
+  Q: '.###.,#...#,#...#,#...#,#.#.#,#..#.,.##.#', R: '####.,#...#,#...#,####.,#.#..,#..#.,#...#',
+  S: '.####,#....,#....,.###.,....#,....#,####.', T: '#####,..#..,..#..,..#..,..#..,..#..,..#..',
+  U: '#...#,#...#,#...#,#...#,#...#,#...#,.###.', V: '#...#,#...#,#...#,#...#,#...#,.#.#.,..#..',
+  W: '#...#,#...#,#...#,#.#.#,#.#.#,#.#.#,.#.#.', X: '#...#,#...#,.#.#.,..#..,.#.#.,#...#,#...#',
+  Y: '#...#,#...#,.#.#.,..#..,..#..,..#..,..#..', Z: '#####,....#,...#.,..#..,.#...,#....,#####',
+  0: '.###.,#...#,#..##,#.#.#,##..#,#...#,.###.', 1: '..#..,.##..,..#..,..#..,..#..,..#..,.###.',
+  2: '.###.,#...#,....#,...#.,..#..,.#...,#####', 3: '####.,....#,....#,.###.,....#,....#,####.',
+  4: '...#.,..##.,.#.#.,#..#.,#####,...#.,...#.', 5: '#####,#....,####.,....#,....#,#...#,.###.',
+  6: '.###.,#....,#....,####.,#...#,#...#,.###.', 7: '#####,....#,...#.,..#..,.#...,.#...,.#...',
+  8: '.###.,#...#,#...#,.###.,#...#,#...#,.###.', 9: '.###.,#...#,#...#,.####,....#,....#,.###.',
+  '.': '..,..,..,..,..,##,##', ':': '..,##,##,..,##,##,..', '-': '.....,.....,.....,.###.,.....,.....,.....',
+  ' ': '...,...,...,...,...,...,...',
+};
+function pixelText(cv, text, s, c, c2) {
+  const glyphs = [...text].map((ch) => (F[ch] || F[' ']).split(','));
+  const w = glyphs.reduce((a, g) => a + g[0].length + 1, 0) + 1;
+  const h = 8;
+  cv.width = w * s; cv.height = h * s;
+  const g = cv.getContext('2d');
+  let x = 0;
+  for (const rows of glyphs) {
+    rows.forEach((row, y) => [...row].forEach((b, i) => {
+      if (b !== '#') return;
+      g.fillStyle = 'rgba(0,0,0,0.55)'; g.fillRect((x + i + 1) * s, (y + 1) * s, s, s);
+    }));
+    rows.forEach((row, y) => [...row].forEach((b, i) => {
+      if (b !== '#') return;
+      g.fillStyle = c2 && y >= 4 ? c2 : c; g.fillRect((x + i) * s, y * s, s, s);
+    }));
+    x += rows[0].length + 1;
+  }
+}
+
+// ---------- pixel icons (palette letters) ----------
+const PAL = {
+  k: '#1b1f36', K: '#0b0d1a', w: '#ffffff', l: '#d9dce8', g: '#8b90a8', G: '#5b6080', d: '#3a3f5c',
+  o: '#FF8A00', y: '#FFB800', Y: '#ffd76a', r: '#E8394D', R: '#a3202f', b: '#7a4e2c', B: '#3f2a1a', t: '#d2a676',
+  e: '#7CE38B', E: '#2f8a46', c: '#5CC8FF', C: '#2b78b8', p: '#b07cff', P: '#6a3fc8', s: '#e9e3d0',
+  n: '#4a4f6e', N: '#33374f', h: '#6c5235', f: '#fff1c4',
+};
+const ICONS = {
+  helmet: ['..nnnn..', '.nyyyyn.', 'nyNNNNyn', 'nN....Nn', 'nN....Nn', 'nn....nn', '........', '........'],
+  chest:  ['nn....nn', 'nyn..nyn', 'nNNyyNNn', '.nNNNNn.', '.nNyyNn.', '.nNNNNn.', '.nNNNNn.', '.nnnnnn.'],
+  legs:   ['.nnnnnn.', '.nyyyyn.', '.nNNNNn.', '.nNnnNn.', '.nNn.nNn'.slice(0, 8), '.nNn.Nn.', '.nyn.yn.', '.nnn.nn.'],
+  boots:  ['........', '........', '.nn..nn.', '.Nn..Nn.', '.Nn..Nn.', 'nNn.nNn.', 'nyyn.yyn'.slice(0, 8), 'nnnn.nnn'],
+  potion: ['...ss...', '...bb...', '..s..s..', '.s....s.', 's.XXXX.s', 's.XXXX.s', 's..XX..s', '.ssssss.'],
+  sword:  ['......ll', '.....lwl', '....lwl.', '.y.lwl..', '..ylwl..', '..by y..'.replace(' ', '.'), '.b..y...', 'b.......'],
+  bow:    ['..bbb..l', '.b...l..', 'b...l...', 'b..l....', 'b.l.....', 'bl......', '.b......', '..b.....'],
+  apple:  ['....E...', '...b....', '.rrrrrr.', 'rrwrrrrR', 'rrrrrrrR', 'rrrrrrRR', '.rrrrRR.', '..rRRR..'],
+  block:  ['eeeeeeee', 'eEeeEeeE', 'bEbbbEbb', 'bbbhbbbb', 'bhbbbbhb', 'bbbbhbbb', 'hbbbbbbh', 'bbhbbbbb'],
+  pearl:  ['..CCCC..', '.CcccCC.', 'CcwcEcCC'.replace('E', 'c'), 'CccEEcCC', 'CccEEcCC', 'CCccccCC', '.CCCCCC.', '..CCCC..'],
+  key:    ['.gggggg.', 'glllllldg'.slice(0, 8), 'gllwwllg', 'gllwwllg', 'gllllllg', 'gddddddg', '.gggggg.', '........'],
+  map:    ['ssssssss', 'seeEcccs', 'seEEccys', 'seeeccss', 'sbbeeeEs', 'sbbbyeEs', 'seeebbbs', 'ssssssss'],
+  bolt:   ['....yy..', '...yy...', '..yy....', '.yyyyyy.', '....yy..', '...yy...', '..yy....', '.y......'],
+  feather:['......ll', '.....lwl', '....lwl.', '...lwl..', '..lwl...', '.lwl....', '.ll.....', 'g.......'],
+  cross:  ['...yy...', '...yy...', '........', 'yy.yy.yy', 'yy.yy.yy', '........', '...yy...', '...yy...'],
+  search: ['.ggg....', 'g...g...', 'g...g...', 'g...g...', '.ggg....', '....g...', '.....g..', '......g.'],
+};
+const TORCH = [
+  '......o.....', '.....oo.....', '.....oyo....', '....oyyo.oo.', '....oyfyoo..', '...oyffyyo..', '...oyfwfyo..',
+  '..royfwfyor.', '..royfwwfyr.', '..rryffyyrr.', '...ryyyyyr..', '.tttttttttt.', '..hhhhhhhh..', '...BBBBBB...',
+  '....bbbb....', '....BBbb....', '....bbbb....', '....bbBB....', '....bbbb....', '.....bb.....', '.....BB.....',
+  '.....bb.....', '.....bb.....', '....tttt....',
+];
+function pixelIcon(cv, rows, s, extra = {}) {
+  cv.width = rows[0].length * s; cv.height = rows.length * s;
+  const g = cv.getContext('2d');
+  rows.forEach((row, y) => [...row].forEach((ch, x) => {
+    const col = extra[ch] || PAL[ch];
+    if (!col || ch === '.') return;
+    g.fillStyle = col; g.fillRect(x * s, y * s, s, s);
+  }));
+}
+document.querySelectorAll('canvas.pt').forEach((cv) => {
+  const s = Number(cv.dataset.s || 2);
+  if (cv.dataset.t) pixelText(cv, cv.dataset.t, s, cv.dataset.c || '#fff', cv.dataset.c2);
+  else if (cv.dataset.icon === 'torch') pixelIcon(cv, TORCH, s, { w: '#ffffff' });
+  else pixelIcon(cv, ICONS[cv.dataset.icon], s, { X: cv.dataset.pc || '#E8394D' });
+});
+
+// armor durability segments
+document.querySelectorAll('.segs').forEach((el) => {
+  const v = Number(el.dataset.v);
+  for (let i = 0; i < 10; i++) {
+    const seg = document.createElement('i');
+    if (i + 1 <= v) seg.className = 'on'; else if (i < v) seg.className = 'mid';
+    el.append(seg);
+  }
+});
+
+// ---------- deterministic noise ----------
+let seed = 7;
+const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+function hash(x, y) { const n = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return n - Math.floor(n); }
+function vnoise(x, y) {
+  const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi;
+  const s = (t) => t * t * (3 - 2 * t);
+  const a = hash(xi, yi), b = hash(xi + 1, yi), c = hash(xi, yi + 1), d = hash(xi + 1, yi + 1);
+  return a + (b - a) * s(xf) + (c - a) * s(yf) + (a - b - c + d) * s(xf) * s(yf);
+}
+const fbm = (x, y) => 0.6 * vnoise(x, y) + 0.3 * vnoise(x * 2.1, y * 2.1) + 0.1 * vnoise(x * 4.3, y * 4.3);
+
+// ---------- background scene (pixel unit P) ----------
+(function scene() {
+  const cv = document.getElementById('scene');
+  const g = cv.getContext('2d');
+  const P = 8, W = 240, H = 135;
+  const px = (x, y, c) => { g.fillStyle = c; g.fillRect(x * P, y * P, P, P); };
+  const rect = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(x * P, y * P, w * P, h * P); };
+
+  // dusk sky bands with dithered edges
+  const bands = ['#0c0a22', '#150f30', '#20133b', '#2f1745', '#45194b', '#62204e', '#87304f', '#ad424c', '#d15c43', '#ec7b3c', '#ff9e47', '#ffbe6a'];
+  const skyH = 84, bh = skyH / bands.length;
+  for (let y = 0; y < skyH; y++) {
+    const f = y / bh, i = Math.floor(f), frac = f - i;
+    for (let x = 0; x < W; x++) {
+      const next = Math.min(i + 1, bands.length - 1);
+      const dither = frac > 0.66 && (x + y) % 2 === 0;
+      px(x, y, dither ? bands[next] : bands[i]);
+    }
+  }
+  // stars
+  for (let i = 0; i < 90; i++) {
+    const x = Math.floor(rnd() * W), y = Math.floor(rnd() * 34);
+    px(x, y, rnd() > 0.8 ? '#fff1c4' : 'rgba(255,255,255,0.75)');
+  }
+  // setting sun
+  const sx = 70, sy = 80, sr = 11;
+  for (let y = -sr; y <= sr; y++) for (let x = -sr; x <= sr; x++) {
+    const d = Math.hypot(x, y);
+    if (d <= sr && sy + y < 84) px(sx + x, sy + y, d > sr - 1.5 ? '#ffb347' : '#ffe08a');
+  }
+  // far mountains
+  for (let x = 0; x < W; x++) {
+    const h = Math.floor(66 + fbm(x * 0.035, 3) * 16);
+    for (let y = h; y < 88; y++) px(x, y, y < h + 2 ? '#5a2d5a' : '#3e2048');
+  }
+  // mid hills with trees
+  for (let x = 0; x < W; x++) {
+    const h = Math.floor(80 + fbm(x * 0.05, 9) * 9);
+    for (let y = h; y < 96; y++) px(x, y, y === h ? '#2b3a3a' : '#1d2632');
+  }
+  for (let i = 0; i < 26; i++) {
+    const x = Math.floor(rnd() * W), base = Math.floor(80 + fbm(x * 0.05, 9) * 9);
+    const th = 3 + Math.floor(rnd() * 3);
+    rect(x, base - th, 1, th, '#1a1418');
+    rect(x - 2, base - th - 4, 5, 4, '#16222a'); rect(x - 1, base - th - 6, 3, 2, '#16222a');
+  }
+  // ground: grass blocks (2x2 cells per block)
+  const groundY = 96;
+  for (let x = 0; x < W; x++) {
+    const bump = Math.floor(vnoise(x * 0.08, 2) * 3);
+    const top = groundY + bump;
+    for (let y = top; y < H; y++) {
+      let c;
+      if (y === top) c = (x + y) % 3 ? '#4f8a3a' : '#5e9c45';
+      else if (y === top + 1) c = hash(x, y) > 0.5 ? '#3f7330' : '#6a4a2c';
+      else c = hash(x, y) > 0.82 ? '#4f3520' : hash(x, y) > 0.3 ? '#6a4a2c' : '#5c3f25';
+      const depth = (y - top) / (H - top);
+      px(x, y, c);
+      g.fillStyle = `rgba(10,8,25,${0.15 + depth * 0.45})`; g.fillRect(x * P, y * P, P, P);
+    }
+  }
+  // tall grass / flowers
+  for (let i = 0; i < 60; i++) {
+    const x = Math.floor(rnd() * W), top = groundY + Math.floor(vnoise(x * 0.08, 2) * 3);
+    px(x, top - 1, rnd() > 0.85 ? '#ffb347' : '#3f7330');
+  }
+
+  // campfire (left-center foreground)
+  const fx = 50, fy = groundY + Math.floor(vnoise(fx * 0.08, 2) * 3);
+  rect(fx - 6, fy - 2, 13, 2, '#5c3f25'); rect(fx - 6, fy - 2, 13, 1, '#7a4e2c');
+  rect(fx - 4, fy - 3, 9, 1, '#3f2a1a');
+  [[0, -16, '#fff1c4'], [-1, -14, '#ffd166'], [1, -15, '#ffd166'], [-2, -12, '#ffb347'], [2, -13, '#ffb347'], [-3, -9, '#ff7a2a'], [3, -10, '#ff7a2a'], [-4, -6, '#ff7a2a'], [4, -7, '#e8394d'], [0, -11, '#fff1c4']]
+    .forEach(([dx, h, c]) => rect(fx + dx, fy - 3 + h, 1, -h, c));
+  rect(fx - 1, fy - 9, 3, 6, '#fff1c4'); rect(fx - 2, fy - 6, 5, 3, '#ffd166');
+  // embers & smoke
+  for (let i = 0; i < 14; i++) px(fx - 4 + Math.floor(rnd() * 9), fy - 20 - Math.floor(rnd() * 18), rnd() > 0.5 ? '#ffb347' : '#ff7a2a');
+  for (let i = 0; i < 18; i++) {
+    const y = fy - 24 - i * 2, x = fx + Math.round(Math.sin(i * 0.7) * 3);
+    g.fillStyle = `rgba(180,170,200,${0.18 - i * 0.008})`; g.fillRect((x - 1) * P, y * P, 3 * P, 2 * P);
+  }
+
+  // warm glow (smooth overlay)
+  let rg = g.createRadialGradient(fx * P, (fy - 6) * P, 10, fx * P, (fy - 6) * P, 520);
+  rg.addColorStop(0, 'rgba(255,170,60,0.55)'); rg.addColorStop(0.35, 'rgba(255,120,30,0.22)'); rg.addColorStop(1, 'rgba(255,120,30,0)');
+  g.fillStyle = rg; g.fillRect(0, 0, 1920, 1080);
+  rg = g.createRadialGradient(sx * P, sy * P, 20, sx * P, sy * P, 700);
+  rg.addColorStop(0, 'rgba(255,190,110,0.35)'); rg.addColorStop(1, 'rgba(255,120,60,0)');
+  g.fillStyle = rg; g.fillRect(0, 0, 1920, 1080);
+
+  // first-person arm + enchanted sword (bottom right)
+  const arm = (cx, cy) => {
+    for (let i = 0; i < 26; i++) {
+      const x = cx + i, y = cy + Math.floor(i * 0.9);
+      rect(x, y, 9, 10, i % 5 === 0 ? '#b07a55' : '#c98d63');
+      rect(x, y, 2, 10, '#9a6545');
+    }
+  };
+  // blade: diagonal pixel line up-left from the hand
+  const hx = 214, hy = 118;
+  for (let i = 0; i < 30; i++) {
+    const x = hx - i, y = hy - i;
+    rect(x - 1, y, 4, 2, '#cfd6ea');
+    rect(x, y, 2, 1, '#ffffff');
+    rect(x + 2, y + 1, 1, 1, '#7d86a6');
+  }
+  // guard and grip
+  rect(hx - 1, hy + 1, 6, 2, '#ffb800'); rect(hx + 2, hy - 2, 2, 7, '#ff8a00');
+  rect(hx + 3, hy + 3, 3, 3, '#5c3f25'); rect(hx + 5, hy + 5, 3, 3, '#7a4e2c');
+  arm(hx + 4, hy + 2);
+  // enchantment shimmer
+  const ex = (hx - 16) * P, ey = (hy - 16) * P;
+  rg = g.createRadialGradient(ex, ey, 10, ex, ey, 260);
+  rg.addColorStop(0, 'rgba(176,124,255,0.45)'); rg.addColorStop(1, 'rgba(176,124,255,0)');
+  g.fillStyle = rg; g.fillRect(0, 0, 1920, 1080);
+  for (let i = 0; i < 34; i += 3) {
+    const x = hx - i, y = hy - i;
+    g.fillStyle = 'rgba(200,150,255,0.55)'; g.fillRect((x + (i % 2)) * P, (y - 1) * P, P, P);
+  }
+  for (let i = 0; i < 16; i++) {
+    const x = hx - Math.floor(rnd() * 36) + Math.floor(rnd() * 6) - 3, y = hy - Math.floor(rnd() * 36) - 3;
+    px(x, y, rnd() > 0.5 ? 'rgba(220,180,255,0.9)' : 'rgba(176,124,255,0.8)');
+  }
+  // vignette
+  const vg = g.createRadialGradient(960, 560, 380, 960, 560, 1150);
+  vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(4,4,14,0.6)');
+  g.fillStyle = vg; g.fillRect(0, 0, 1920, 1080);
+})();
+
+// ---------- minimaps ----------
+function terrainColor(v, x, y) {
+  if (v < 0.36) return hash(x, y) > 0.5 ? '#2b6fb0' : '#2f78bd';
+  if (v < 0.4) return '#d8c88a';
+  if (v < 0.62) return hash(x, y) > 0.85 ? '#4a8a3a' : '#5a9a45';
+  if (v < 0.72) return hash(x, y) > 0.6 ? '#2f6a2c' : '#3a7a33';
+  return '#8a8f99';
+}
+function drawMap(cv, cell, round) {
+  const g = cv.getContext('2d'); const n = Math.floor(cv.width / cell);
+  g.save();
+  if (round) { g.beginPath(); g.arc(cv.width / 2, cv.height / 2, cv.width / 2 - 6, 0, Math.PI * 2); g.clip(); }
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const v = fbm((x + 40) * 0.09, (y + 12) * 0.09);
+    g.fillStyle = terrainColor(v, x, y); g.fillRect(x * cell, y * cell, cell, cell);
+  }
+  // path + waypoints
+  g.fillStyle = '#c9a76b';
+  for (let i = 0; i < n; i++) g.fillRect(Math.floor(n / 2 + Math.sin(i * 0.3) * 3) * cell, i * cell, cell, cell);
+  const wp = (x, y, c) => { g.fillStyle = '#0D1021'; g.fillRect(x - 6, y - 6, 12, 12); g.fillStyle = c; g.fillRect(x - 4, y - 4, 8, 8); };
+  wp(cv.width * 0.72, cv.height * 0.3, '#FFB800'); wp(cv.width * 0.28, cv.height * 0.7, '#FF8A00');
+  // player arrow
+  const cx = cv.width / 2, cy = cv.height / 2;
+  g.fillStyle = '#fff'; g.beginPath(); g.moveTo(cx, cy - 10); g.lineTo(cx + 7, cy + 8); g.lineTo(cx, cy + 4); g.lineTo(cx - 7, cy + 8); g.closePath(); g.fill();
+  g.strokeStyle = '#0D1021'; g.lineWidth = 2; g.stroke();
+  g.restore();
+  if (round) {
+    g.lineWidth = 6; g.strokeStyle = '#13182E'; g.beginPath(); g.arc(cx, cy, cv.width / 2 - 4, 0, Math.PI * 2); g.stroke();
+    g.lineWidth = 2; g.strokeStyle = '#FFB800'; g.beginPath(); g.arc(cx, cy, cv.width / 2 - 7, 0, Math.PI * 2); g.stroke();
+    g.font = '800 15px "Fira Sans", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    const r = cv.width / 2 - 7;
+    [['N', 0, -r], ['E', r, 0], ['S', 0, r], ['W', -r, 0]].forEach(([t, dx, dy]) => {
+      g.fillStyle = '#13182E'; g.beginPath(); g.arc(cx + dx, cy + dy, 11, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = 'rgba(255,184,0,0.7)'; g.lineWidth = 1.5; g.stroke();
+      g.fillStyle = t === 'N' ? '#FFB800' : '#ECE6DC'; g.fillText(t, cx + dx, cy + dy + 1);
+    });
+  } else {
+    g.strokeStyle = 'rgba(13,16,33,0.35)'; g.lineWidth = 1;
+    for (let i = 0; i <= cv.width; i += cell * 4) { g.beginPath(); g.moveTo(i + 0.5, 0); g.lineTo(i + 0.5, cv.height); g.stroke(); g.beginPath(); g.moveTo(0, i + 0.5); g.lineTo(cv.width, i + 0.5); g.stroke(); }
+    g.strokeStyle = '#FFB800'; g.lineWidth = 2; g.strokeRect(1, 1, cv.width - 2, cv.height - 2);
+    g.font = '800 13px "Fira Sans", sans-serif'; g.fillStyle = '#FFB800'; g.textAlign = 'center'; g.fillText('N', cv.width / 2, 15);
+  }
+}
+drawMap(document.getElementById('mapRd'), 6, true);
+drawMap(document.getElementById('mapSq'), 8, false);
+
+// ---------- crosshair preview ----------
+(function xhair() {
+  const cv = document.getElementById('xhair'), g = cv.getContext('2d');
+  for (let y = 0; y < 13; y++) for (let x = 0; x < 19; x++) {
+    g.fillStyle = y < 6 ? (hash(x, y) > 0.5 ? '#5b4a7a' : '#634f80') : (hash(x, y + 9) > 0.5 ? '#4f8a3a' : '#467d33');
+    g.fillRect(x * 8, y * 8, 8, 8);
+  }
+  g.fillStyle = 'rgba(13,16,33,0.25)'; g.fillRect(0, 0, 150, 104);
+  const cx = 75, cy = 52, c = '#FFB800';
+  const bar = (x, y, w, h) => { g.fillStyle = '#0D1021'; g.fillRect(x - 1, y - 1, w + 2, h + 2); g.fillStyle = c; g.fillRect(x, y, w, h); };
+  bar(cx - 2, cy - 22, 4, 13); bar(cx - 2, cy + 9, 4, 13); bar(cx - 22, cy - 2, 13, 4); bar(cx + 9, cy - 2, 13, 4); bar(cx - 2, cy - 2, 4, 4);
+})();
+</script>
+</body>
+</html>

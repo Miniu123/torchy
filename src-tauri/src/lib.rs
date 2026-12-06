@@ -23,6 +23,7 @@ mod profiles;
 mod legacy;
 mod state;
 mod updater;
+mod torchy_mode;
 mod version_art;
 
 use tauri::Manager;

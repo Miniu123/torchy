@@ -834,6 +834,7 @@ function renderHome() {
   const tm = $('chk-torchy-mode');
   tm.checked = state.settings?.torchyMode !== false;
   tm.disabled = state.preparing;
+  torchyModeHint(p, tm.checked);
 
   const dot = $('home-dot');
   const status = $('home-status');
@@ -858,6 +859,45 @@ function renderHome() {
   if (state.lastError && !state.preparing) actions.append(el('button', { class: 'link-btn', onclick: () => showLog() }, 'Pokaż log'));
   status.textContent = text;
   dot.className = `dot ${cls}`;
+}
+
+/** Hint under the Tryb Torchy switch: does the PLAY profile get Torchy Client? */
+function torchyModeHint(profile, on) {
+  const hint = $('torchy-mode-hint');
+  const mod = state.info?.torchyMod;
+  $('torchy-mode-badge').textContent = mod?.available ? `CLIENT ${mod.version.split('.').slice(0, 2).join('.')}` : 'CLIENT';
+  if (!mod?.available) {
+    hint.textContent = 'Ten build launchera nie zawiera Torchy Client.';
+    return;
+  }
+  const supported = profile && profile.loader?.kind === 'fabric' && profile.versionId === mod.minecraft;
+  if (!on) {
+    hint.textContent = 'Włącz, aby grać z Torchy Client: HUD, Keystrokes, CPS, minimapa i własny celownik.';
+  } else if (supported) {
+    hint.textContent = `Torchy Client ${mod.version} uruchomi się z tym profilem. W grze: Prawy Shift otwiera menu modów.`;
+  } else {
+    hint.replaceChildren(`Torchy Client działa z profilami Fabric ${mod.minecraft}.`,
+      el('button', { type: 'button', class: 'link-btn', onclick: createTorchyProfile, disabled: state.preparing || undefined }, 'Utwórz profil Torchy'));
+  }
+}
+
+/** New Fabric profile for the version Torchy Client supports, with the newest stable loader. */
+async function createTorchyProfile() {
+  const mc = state.info?.torchyMod?.minecraft;
+  if (!mc || state.preparing) return;
+  try {
+    const loaders = await call('list_loader_versions', { loader: 'fabric', mcVersion: mc });
+    const loader = (loaders.find((v) => v.stable) || loaders[0])?.version;
+    if (!loader) throw { message: `Brak Fabric dla Minecraft ${mc}.` };
+    const p = await call('create_profile', { input: { name: `Torchy ${mc}`, versionId: mc, loader: { kind: 'fabric', version: loader } } });
+    await loadProfiles();
+    state.pick = null;
+    await selectProfile(p.id);
+    toast(`Utworzono profil „${p.name}” (Fabric ${loader}). Kliknij PLAY, żeby zagrać z Torchy Client.`, 'info', 8000);
+  } catch (e) {
+    toast(errText(e), 'error', 10000);
+  }
+  renderAll();
 }
 
 /** Cover of the profile's version with its modloader logo in the corner. */
@@ -1518,11 +1558,15 @@ $('chk-notifications').addEventListener('change', async (e) => {
   }
 });
 
-// Placeholder: the Torchy pack (PvP and more) is not ready, the switch is only remembered.
+// Tryb Torchy: the launcher adds Torchy Client to Fabric profiles of the supported version before launch.
 $('chk-torchy-mode').addEventListener('change', async (e) => {
   try {
     await saveSettings({ torchyMode: e.target.checked });
-    toast(e.target.checked ? 'Tryb Torchy włączony. Paczka jest w przygotowaniu, na razie nic się nie zmienia.' : 'Tryb Torchy wyłączony.', 'info', 3500);
+    const mc = state.info?.torchyMod?.minecraft || '';
+    toast(e.target.checked
+      ? `Tryb Torchy włączony. Torchy Client uruchomi się z profilami Fabric ${mc}.`
+      : 'Tryb Torchy wyłączony. Przy następnym uruchomieniu launcher usunie Torchy Client z profilu.', 'info', 4500);
+    renderAll();
   } catch (err) {
     e.target.checked = !e.target.checked;
     toast(errText(err), 'error');

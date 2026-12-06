@@ -23,7 +23,8 @@ kontrolne, brak gry bez kupionej Javy (konta offline tylko po zalogowaniu kontem
 - Przełącznik włącz/wyłącz przy modach, menu z ikonami i wyróżnionym „Usuń”, szersze listy rozwijane, krótsze opisy.
 - **Paczki zasobów i shadery z Modrinth** (strona profilu → Dodatki), **galeria zrzutów ekranu**, **powiadomienia
   systemowe** w tle, **skróty klawiszowe** z listą w Ustawieniach, **nocne okładki** wersji i profili.
-- **Tryb Torchy**: przełącznik pod PLAY (WKRÓTCE), na razie bez działania.
+- **Tryb Torchy**: mod Torchy Client 2.0 (Fabric 26.3) wbudowany w launcher, instalowany do profili Fabric 26.3
+  razem z Fabric API; menu modów, HUD, minimapa terenu, celownik, FPS Boost, edytor HUD.
 - **Wydanie 0.2.0** przez workflow Release (instalatory dla 3 systemów, podpisany `latest.json` dla aktualizatora).
 - **Anulowanie pobierania** (panel PLAY i log): niedokończone pliki usuwane, sprawdzone zostają.
 - **Ikona aplikacji** z pochodnią (komplet rozmiarów, `.ico` i `.icns`).
@@ -51,9 +52,8 @@ kontrolne, brak gry bez kupionej Javy (konta offline tylko po zalogowaniu kontem
 
 ## P2 — większe funkcje
 
-- **Paczka Torchy („Tryb Torchy”)**: własna paczka modów do PvP i nie tylko. Tylko otwarte, sprawdzalne mody bez
-  nieuczciwej przewagi (żadnych X-ray, autoclickerów itp.), pobierane z Modrinth z sumami kontrolnymi; przełącznik
-  pod PLAY już zapamiętuje wybór.
+- **Torchy Client na więcej wersji**: dziś tylko Fabric 26.3. Kolejne wersje gry (osobne buildy moda) i opcjonalnie
+  Sodium z Modrinth dla wydajności. Nadal bez nieuczciwej przewagi (żadnych X-ray, radarów graczy, autoclickerów).
 - **CurseForge**: wymaga klucza API od CurseForge. Klucza nie można wpisać w kod; potrzebny własny serwer pośredniczący
   albo klucz wpisywany przez użytkownika. Pobieranie tylko plików, które autor pozwolił udostępniać przez API.
 - **Kilka kont Microsoft** z przełączaniem (każde konto osobno w magazynie sekretów).

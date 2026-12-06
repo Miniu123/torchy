@@ -61,7 +61,7 @@ Wieloplatformowy launcher do **Minecraft: Java Edition** (Windows, macOS, Linux)
 - **Ustawienia**: katalog gry (wybór lub domyślny dla systemu), Java (oficjalna od Mojang lub własna), RAM min/max z bezpiecznymi
   wartościami domyślnymi 512/2048 MB, dodatkowe argumenty JVM z blokadą niebezpiecznych opcji.
   Zapis, przywrócenie domyślnych, usunięcie wszystkich danych launchera.
-- **Testy**: 79 testów jednostkowych oraz testy na żywych danych (metadane 26.3, 1.12.2, 1.7.10, indeks Javy
+- **Testy**: 80 testów jednostkowych oraz testy na żywych danych (metadane 26.3, 1.12.2, 1.7.10, indeks Javy
   i rozwiązywanie wszystkich modloaderów — bez pobierania plików gry Minecraft).
 - Aplikacja kompiluje się bez ostrzeżeń i startuje na Linuksie (CachyOS, WebKitGTK 2.54). UI komunikuje się z backendem,
   co potwierdza połączenie z `piston-meta.mojang.com` zaraz po starcie.
@@ -90,14 +90,19 @@ Te elementy wymagają skonfigurowanego i zatwierdzonego client ID (patrz niżej)
 - **Anulowanie pobierania**: przycisk **Anuluj** w panelu PLAY i w logu przerywa przygotowanie plików (także import
   paczki `.mrpack`). Niedokończone pliki są usuwane od razu, a pobrane i sprawdzone zostają, więc kolejne uruchomienie
   pobiera tylko resztę.
-- **Tryb Torchy** (przełącznik pod PLAY, oznaczony „WKRÓTCE”, domyślnie włączony): miejsce na przyszłą paczkę Torchy
-  do PvP i nie tylko. Na razie launcher tylko zapamiętuje ustawienie i nic nie zmienia w grze.
+- **Tryb Torchy** (przełącznik pod PLAY, domyślnie włączony): mod **Torchy Client 2.0** dla Fabric 26.3
+  (kod w [`mod/`](mod/README.md)): 30 modułów z własnymi ikonami (m.in. Keystrokes, CPS, Armor i Potion Status,
+  minimapa terenu z punktami, kompas, koordynaty, zoom, Toggle Sprint, Item Counter, własny celownik, FPS Boost),
+  menu główne w stylu launchera, okno modów pod Prawym Shiftem i edytor położenia HUD.
+  Launcher ma mod wbudowany. Przed startem profilu Fabric 26.3 kopiuje go do `mods/` i doinstalowuje Fabric API
+  z Modrinth (SHA-512), a przy wyłączonym trybie lub innym profilu usuwa go. Pod przełącznikiem jest przycisk
+  „Utwórz profil Torchy”. Mod sprawdzony w grze automatycznym testem klienta Fabric (zrzuty HUD, menu i edytora).
+  Uruchomienie przez launcher z prawdziwym kontem czeka na zatwierdzenie client ID.
 
 ### Nie zaimplementowane
 
 - Kilka gier naraz.
 - CurseForge (wymaga klucza API od CurseForge), eksport profilu do `.mrpack`.
-- Paczka Torchy dla „Trybu Torchy” (przełącznik już jest, sama paczka jeszcze nie).
 
 Priorytety dalszych prac: [docs/ROADMAP.md](docs/ROADMAP.md).
 
@@ -215,6 +220,18 @@ Testy na żywych serwerach Mojang i modloaderów (metadane i instalatory modload
 cd src-tauri && cargo test -- --ignored live --nocapture
 ```
 
+Mod Torchy Client (Java 25, Gradle). Przed budowaniem launchera zbuduj mod, żeby `build.rs` go wbudował:
+
+```bash
+cd mod && ./gradlew build
+```
+
+Test w grze (otwiera okno Minecrafta ze światem testowym i zapisuje zrzuty do `mod/build/run/clientGameTest/screenshots/`):
+
+```bash
+cd mod && ./gradlew runClientGameTest
+```
+
 ## Budowanie instalatorów
 
 ```bash
@@ -330,13 +347,15 @@ src-tauri/src/
   screenshots.rs       galeria zrzutów ekranu: lista, miniatury JPEG z pamięcią podręczną, kosz
   updater.rs           aktualizacje launchera z GitHub Releases (podpis minisign)
   offline.rs           konta offline (alt): walidacja nazw, offline UUID
+  torchy_mode.rs       Tryb Torchy: wbudowany mod Torchy Client + Fabric API dla profili Fabric 26.3
   mrpack.rs            import paczek Modrinth (.mrpack): walidacja, pobieranie, overrides
   profile_icon.rs      własne ikony profili: dekodowanie, kadrowanie, zapis PNG 128×128
   version_art.rs       grafiki wersji z ogłoszeń Mojang przerabiane na pixel-art (z pamięcią podręczną)
   auth/                OAuth PKCE, Xbox/XSTS, usługi Minecraft, keyring
   minecraft/           manifest, reguły, Java, instalacja, argumenty, start
   minecraft/loaders/   Fabric/Quilt (meta API), Forge/NeoForge (instalator + procesory), scalanie wersji
-docs/                  plan i instrukcja konfiguracji logowania
+mod/                   Torchy Client: mod Fabric (Java) do Trybu Torchy, z testem w grze
+docs/                  plan, instrukcja logowania, koncept graficzny (docs/concept)
 ```
 
 Plik `.claude/launch.json` uruchamia statyczny podgląd `ui/` w przeglądarce (bez backendu). Służy wyłącznie do pracy nad wyglądem.

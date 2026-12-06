@@ -1,0 +1,30 @@
+{
+	"schemaVersion": 1,
+	"id": "torchy",
+	"version": "${version}",
+	"name": "Torchy Client",
+	"description": "Tryb Torchy: HUD i menu modów launchera Torchy (Keystrokes, CPS, Armor/Potion Status, minimapa terenu, celownik). Bez przewagi nad innymi graczami.",
+	"authors": [
+		"Miniu123"
+	],
+	"contact": {
+		"homepage": "https://github.com/Miniu123/torchy"
+	},
+	"license": "All-Rights-Reserved",
+	"environment": "client",
+	"entrypoints": {
+		"client": [
+			"pl.torchy.client.TorchyClient"
+		]
+	},
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~26.3",
+		"java": ">=25",
+		"fabric-api": "*"
+	},
+	"mixins": [
+		"torchy.mixins.json"
+	],
+	"icon": "assets/torchy/icon.png"
+}

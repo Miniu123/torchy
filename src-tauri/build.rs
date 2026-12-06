@@ -45,7 +45,37 @@ fn random_key(len: usize) -> Vec<u8> {
     out
 }
 
+/// Embeds the Torchy Client mod (built from `../mod`) for "Tryb Torchy".
+/// Without a built jar the launcher still builds; Tryb Torchy then says the
+/// mod is missing. Build it with `cd mod && ./gradlew build`.
+fn embed_torchy_mod() {
+    println!("cargo:rerun-if-changed=../mod/build/libs");
+    println!("cargo:rerun-if-changed=../mod/gradle.properties");
+    let props = std::fs::read_to_string("../mod/gradle.properties").unwrap_or_default();
+    let prop = |key: &str| {
+        props
+            .lines()
+            .filter_map(|l| l.split_once('='))
+            .find(|(k, _)| k.trim() == key)
+            .map(|(_, v)| v.trim().to_string())
+            .unwrap_or_default()
+    };
+    let (version, minecraft) = (prop("version"), prop("minecraft_version"));
+    let out = Path::new(&std::env::var("OUT_DIR").expect("OUT_DIR")).join("torchy-client.jar");
+    let jar = Path::new("../mod/build/libs").join(format!("torchy-client-{version}.jar"));
+    let embedded = !version.is_empty() && jar.is_file();
+    if embedded {
+        std::fs::copy(&jar, &out).expect("copy torchy-client.jar");
+    } else {
+        std::fs::write(&out, b"").expect("write empty torchy-client.jar");
+        println!("cargo:warning=Brak moda Torchy Client ({}). Zbuduj go: cd mod && ./gradlew build", jar.display());
+    }
+    println!("cargo:rustc-env=TORCHY_MOD_VERSION={}", if embedded { version.as_str() } else { "" });
+    println!("cargo:rustc-env=TORCHY_MOD_MC={minecraft}");
+}
+
 fn main() {
+    embed_torchy_mod();
     println!("cargo:rerun-if-changed={CLIENT_ID_FILE}");
     println!("cargo:rerun-if-env-changed=TORCHY_MS_CLIENT_ID");
 

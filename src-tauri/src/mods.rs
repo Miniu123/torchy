@@ -143,6 +143,10 @@ impl ModStore {
                 if !base.to_ascii_lowercase().ends_with(".jar") || !entry.path().is_file() {
                     continue;
                 }
+                // Managed by Tryb Torchy (added and removed by the launcher).
+                if base == crate::torchy_mode::FILE_NAME {
+                    continue;
+                }
                 let info = by_file.get(base.as_str()).map(|e| (*e).clone());
                 let required_by = info
                     .as_ref()

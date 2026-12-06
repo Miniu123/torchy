@@ -1,0 +1,11 @@
+{
+	"schemaVersion": 1,
+	"id": "torchy-test",
+	"version": "1.0.0",
+	"name": "Torchy Client tests",
+	"environment": "client",
+	"entrypoints": {
+		"fabric-client-gametest": ["pl.torchy.client.test.TorchyClientGameTest"]
+	},
+	"depends": { "torchy": "*" }
+}
