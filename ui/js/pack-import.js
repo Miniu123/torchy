@@ -2,7 +2,7 @@
 // The launcher picks and checks the file; this module shows what is inside,
 // lets the user choose optional files and confirms the import.
 
-import { call, errText } from './api.js';
+import { call, errKind, errText } from './api.js';
 import { state, el, toast, fmtBytes, plural, LOADER_LABEL, loadProfiles, renderAll, withPreparing } from './app.js';
 import { chooseInDialog } from './dialogs.js';
 import { openProfileView } from './profile-view.js';
@@ -95,6 +95,7 @@ export async function importPack() {
     toast(`Utworzono profil „${profile.name}” z paczki. Pliki gry pobiorą się przy pierwszym uruchomieniu.`, 'info', 10000,
       { label: 'Otwórz', fn: () => openProfileView(profile.id) });
   } catch (e) {
-    toast(`Import nie powiódł się: ${errText(e)}`, 'error', 15000);
+    if (errKind(e) === 'cancelled') toast('Import paczki anulowany. Nic nie zostało zapisane.', 'info');
+    else toast(`Import nie powiódł się: ${errText(e)}`, 'error', 15000);
   }
 }

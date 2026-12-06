@@ -101,6 +101,7 @@ pub fn run() {
             commands::restore_session,
             commands::sign_in,
             commands::cancel_sign_in,
+            commands::cancel_prepare,
             commands::sign_out,
             commands::get_log,
             commands::play,

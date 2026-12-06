@@ -61,7 +61,7 @@ Wieloplatformowy launcher do **Minecraft: Java Edition** (Windows, macOS, Linux)
 - **Ustawienia**: katalog gry (wybór lub domyślny dla systemu), Java (oficjalna od Mojang lub własna), RAM min/max z bezpiecznymi
   wartościami domyślnymi 512/2048 MB, dodatkowe argumenty JVM z blokadą niebezpiecznych opcji.
   Zapis, przywrócenie domyślnych, usunięcie wszystkich danych launchera.
-- **Testy**: 78 testów jednostkowych oraz testy na żywych danych (metadane 26.3, 1.12.2, 1.7.10, indeks Javy
+- **Testy**: 79 testów jednostkowych oraz testy na żywych danych (metadane 26.3, 1.12.2, 1.7.10, indeks Javy
   i rozwiązywanie wszystkich modloaderów — bez pobierania plików gry Minecraft).
 - Aplikacja kompiluje się bez ostrzeżeń i startuje na Linuksie (CachyOS, WebKitGTK 2.54). UI komunikuje się z backendem,
   co potwierdza połączenie z `piston-meta.mojang.com` zaraz po starcie.
@@ -87,13 +87,15 @@ Te elementy wymagają skonfigurowanego i zatwierdzonego client ID (patrz niżej)
 ### Demonstracyjne (wyraźnie oznaczone w UI etykietą DEMO)
 
 - **Cosmetics**: przykładowe, nieaktywne kosmetyki. Nic nie zmieniają w grze i nie wymagają serwera.
+- **Anulowanie pobierania**: przycisk **Anuluj** w panelu PLAY i w logu przerywa przygotowanie plików (także import
+  paczki `.mrpack`). Niedokończone pliki są usuwane od razu, a pobrane i sprawdzone zostają, więc kolejne uruchomienie
+  pobiera tylko resztę.
 - **Tryb Torchy** (przełącznik pod PLAY, oznaczony „WKRÓTCE”, domyślnie włączony): miejsce na przyszłą paczkę Torchy
   do PvP i nie tylko. Na razie launcher tylko zapamiętuje ustawienie i nic nie zmienia w grze.
 
 ### Nie zaimplementowane
 
-- Pierwsze wydanie na GitHub (aktualizacje zadziałają od wersji, która je zainstaluje — opis niżej).
-- Anulowanie pobierania w trakcie, kilka gier naraz.
+- Kilka gier naraz.
 - CurseForge (wymaga klucza API od CurseForge), eksport profilu do `.mrpack`.
 - Paczka Torchy dla „Trybu Torchy” (przełącznik już jest, sama paczka jeszcze nie).
 
@@ -222,7 +224,8 @@ cd src-tauri && cargo tauri build
 Wyniki trafiają do `src-tauri/target/release/bundle/`: `.deb`/`.rpm`/`.AppImage` na Linuksie, `.app`/`.dmg` na macOS,
 `.msi`/`.exe` (NSIS) na Windowsie. Instalatory buduje się na systemie docelowym.
 
-Na macOS potrzebna jest ikona `.icns`. Wygeneruj komplet ikon z pliku źródłowego i dopisz `icons/icon.icns` do `bundle.icon`:
+Ikony aplikacji (w tym `.icns` dla macOS i `.ico` dla Windowsa) są już w `src-tauri/icons/`. Po zmianie
+`icons/icon-source.png` (1024×1024) wygeneruj komplet od nowa:
 
 ```bash
 cd src-tauri && cargo tauri icon icons/icon-source.png

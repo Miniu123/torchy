@@ -71,6 +71,22 @@ fn display_name(path: &Path) -> String {
     path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default()
 }
 
+/// A temporary download file that deletes itself unless it was moved into
+/// place. Also covers downloads stopped half-way (the future is dropped when
+/// the user cancels), where no error path runs.
+struct TempFile {
+    path: PathBuf,
+    keep: bool,
+}
+
+impl Drop for TempFile {
+    fn drop(&mut self) {
+        if !self.keep {
+            let _ = std::fs::remove_file(&self.path);
+        }
+    }
+}
+
 async fn download_attempt(client: &reqwest::Client, task: &DownloadTask, on_bytes: &(dyn Fn(u64) + Send + Sync)) -> AppResult<u64> {
     let url = ensure_game_file_url(&task.url)?;
     let parent = task.path.parent().ok_or_else(|| AppError::Internal("ścieżka bez katalogu".into()))?;
@@ -84,7 +100,8 @@ async fn download_attempt(client: &reqwest::Client, task: &DownloadTask, on_byte
         }
     }
 
-    let tmp = task.path.with_extension(format!("part-{}", rand::random::<u32>()));
+    let mut guard = TempFile { path: task.path.with_extension(format!("part-{}", rand::random::<u32>())), keep: false };
+    let tmp = guard.path.clone();
     let result: AppResult<u64> = async {
         let mut file = tokio::fs::File::create(&tmp).await?;
         let mut hasher = Sha1::new();
@@ -125,9 +142,8 @@ async fn download_attempt(client: &reqwest::Client, task: &DownloadTask, on_byte
     }
     .await;
 
-    if result.is_err() {
-        let _ = tokio::fs::remove_file(&tmp).await;
-    }
+    // After a successful rename nothing is left at `tmp`.
+    guard.keep = result.is_ok();
     result
 }
 
@@ -273,5 +289,18 @@ mod tests {
         let err = download_one(&client, &task, &|_| {}).await.unwrap_err();
         assert_eq!(err.kind(), "validation");
         assert!(!task.path.exists());
+    }
+
+    #[test]
+    fn temp_file_removed_unless_kept() {
+        let dir = tempfile::tempdir().unwrap();
+        let gone = dir.path().join("a.part-1");
+        let kept = dir.path().join("b.part-2");
+        std::fs::write(&gone, b"half").unwrap();
+        std::fs::write(&kept, b"done").unwrap();
+        drop(TempFile { path: gone.clone(), keep: false });
+        drop(TempFile { path: kept.clone(), keep: true });
+        assert!(!gone.exists());
+        assert!(kept.exists());
     }
 }

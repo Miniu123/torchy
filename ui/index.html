@@ -594,8 +594,11 @@
           <span id="progress-label">Przygotowywanie…</span>
           <span id="progress-detail"></span>
         </div>
-        <div class="progress" role="progressbar" id="progress-bar" aria-labelledby="progress-label" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-          <div class="progress-fill" id="progress-fill"></div>
+        <div class="progress-row">
+          <div class="progress" role="progressbar" id="progress-bar" aria-labelledby="progress-label" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+            <div class="progress-fill" id="progress-fill"></div>
+          </div>
+          <button class="btn btn-small btn-danger" id="btn-cancel-prepare" title="Przerwij pobieranie. Niedokończone pliki zostaną usunięte."><i data-icon="close"></i> <span id="cancel-prepare-text">Anuluj</span></button>
         </div>
       </div>
       <pre class="log" id="log" tabindex="0" aria-label="Log uruchomienia"></pre>

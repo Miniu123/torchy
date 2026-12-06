@@ -43,6 +43,9 @@ pub enum AppError {
     #[error("{0}")]
     Busy(String),
 
+    #[error("Anulowano pobieranie plików gry.")]
+    Cancelled,
+
     #[error("{0}")]
     Launch(String),
 
@@ -65,6 +68,7 @@ impl AppError {
             AppError::Io(_) => "io",
             AppError::Keyring(_) => "keyring",
             AppError::Busy(_) => "busy",
+            AppError::Cancelled => "cancelled",
             AppError::Launch(_) => "launch",
             AppError::Internal(_) => "internal",
         }

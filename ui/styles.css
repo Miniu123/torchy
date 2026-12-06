@@ -739,6 +739,8 @@ dialog.dialog-wide { width: min(640px, calc(100vw - 32px)); max-height: calc(100
 .log-title .muted { font-weight: 500; font-size: 13px; }
 .log-drawer .play-msg { flex: 1 1 200px; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .log-drawer .progress-wrap { margin: 10px 0 0; }
+.progress-row { display: flex; align-items: center; gap: 10px; }
+.progress-row .progress { flex: 1; }
 .log-drawer .log { height: clamp(140px, 34vh, 360px); }
 .log-drawer .hint { margin: 6px 0 0; font-size: 12px; }
 .sb-btn {

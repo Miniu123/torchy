@@ -29,6 +29,7 @@ export const state = {
   profiles: [],
   preparing: false,
   preparingProfile: null,
+  cancelling: false,
   progressText: '',
   signingIn: false,
   gameRunning: false,
@@ -805,7 +806,7 @@ function renderHome() {
   btn.disabled = false;
   sub.replaceChildren();
   if (state.preparing) {
-    main.textContent = 'PRZYGOTOWYWANIE…';
+    main.textContent = state.cancelling ? 'ANULOWANIE…' : 'POBIERANIE…';
     name.textContent = state.progressText || 'Pobieranie plików gry';
     btn.disabled = true;
   } else if (state.gameRunning) {
@@ -846,6 +847,8 @@ function renderHome() {
   } else if (state.preparing) {
     text = 'PRZYGOTOWYWANIE PLIKÓW'; cls = 'warn';
     actions.append(el('button', { class: 'link-btn', onclick: () => showLog() }, 'Pokaż postęp'));
+    actions.append(el('button', { class: 'link-btn', onclick: cancelPrepare, disabled: state.cancelling || undefined },
+      state.cancelling ? 'Anulowanie…' : 'Anuluj'));
   } else if (missing.length) {
     text = `${missing.length} ${plural(missing.length, 'KROK', 'KROKI', 'KROKÓW')} DO GRY`; cls = 'warn';
     actions.append(el('button', { class: 'link-btn', onclick: openSetup }, 'Pierwsze kroki'));
@@ -951,6 +954,25 @@ function homePlay() {
 }
 $('btn-home-play').addEventListener('click', homePlay);
 
+function renderCancelButton() {
+  $('btn-cancel-prepare').disabled = !state.preparing || state.cancelling;
+  $('cancel-prepare-text').textContent = state.cancelling ? 'Anulowanie…' : 'Anuluj';
+}
+
+/** "Anuluj" on the PLAY panel and in the log: stops the download in progress. */
+async function cancelPrepare() {
+  if (!state.preparing || state.cancelling) return;
+  state.cancelling = true;
+  renderAll();
+  try {
+    await call('cancel_prepare');
+  } catch (e) {
+    state.cancelling = false;
+    toast(errText(e), 'error');
+    renderAll();
+  }
+}
+
 function renderStatusbar() {
   const p = activeProfile();
   $('sb-launcher').textContent = state.info ? `Torchy v${state.info.version}` : 'Torchy';
@@ -982,6 +1004,7 @@ export function renderAll() {
   renderProfileView();
   renderHome();
   renderStatusbar();
+  renderCancelButton();
   renderSettingsBoxes();
   renderAccountChip();
   renderSetup();
@@ -1046,6 +1069,7 @@ function showProgress(ev) {
   }
   renderHome();
   renderStatusbar();
+  renderCancelButton();
 }
 
 function hideProgress() {
@@ -1248,11 +1272,13 @@ export async function withPreparing(message, fn) {
   try {
     return await fn();
   } catch (e) {
-    state.lastError = true;
-    $('play-msg').textContent = errText(e);
+    const cancelled = errKind(e) === 'cancelled';
+    state.lastError = !cancelled;
+    $('play-msg').textContent = cancelled ? 'Anulowano.' : errText(e);
     throw e;
   } finally {
     state.preparing = false;
+    state.cancelling = false;
     hideProgress();
     renderAll();
   }
@@ -1294,6 +1320,11 @@ export async function play(profileId) {
     loadVersions(false);
   } catch (e) {
     const kind = errKind(e);
+    if (kind === 'cancelled') {
+      msg.textContent = 'Anulowano pobieranie.';
+      toast('Anulowano pobieranie. Sprawdzone pliki zostają: przy następnym uruchomieniu launcher pobierze tylko resztę.', 'info', 9000);
+      return;
+    }
     state.lastError = true;
     msg.textContent = errText(e);
     toast(errText(e), 'error', 15000, { label: 'Pokaż log', fn: showLog });
@@ -1304,6 +1335,7 @@ export async function play(profileId) {
     setLogOpen(true);
   } finally {
     state.preparing = false;
+    state.cancelling = false;
     state.preparingProfile = null;
     hideProgress();
     renderAll();
@@ -1552,6 +1584,7 @@ $('btn-new-profile').addEventListener('click', () => newProfile(state.pfVersion 
 $('btn-import-pack').addEventListener('click', () => importPack());
 $('sb-log').addEventListener('click', () => setLogOpen($('log-drawer').hidden, true));
 $('btn-close-log').addEventListener('click', () => setLogOpen(false, true));
+$('btn-cancel-prepare').addEventListener('click', cancelPrepare);
 $('btn-copy-log').addEventListener('click', async () => {
   try {
     await navigator.clipboard.writeText(logEl.textContent);

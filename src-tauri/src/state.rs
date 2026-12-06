@@ -31,6 +31,8 @@ pub struct AppState {
     pub game_running: AtomicBool,
     pub game_kill: Mutex<Option<tokio::sync::oneshot::Sender<()>>>,
     pub login_cancel: Notify,
+    /// "Anuluj" while game files are being prepared (see `cancel_prepare`).
+    pub prepare_cancel: Notify,
     /// Modpack file picked by the user, waiting for the import to be confirmed.
     pub pending_mrpack: Mutex<Option<PathBuf>>,
     /// Pixel-art pictures from Mojang's update announcements.
@@ -57,6 +59,7 @@ impl AppState {
             game_running: AtomicBool::new(false),
             game_kill: Mutex::new(None),
             login_cancel: Notify::new(),
+            prepare_cancel: Notify::new(),
             pending_mrpack: Mutex::new(None),
             version_art: crate::version_art::ArtCache::new(config_dir.join("cache").join("version-art")),
             log: Mutex::new(VecDeque::with_capacity(LOG_CAPACITY)),

@@ -312,6 +312,11 @@ pub async fn import_mrpack(
     }
     let _guard = FlagGuard::acquire(&state.preparing, "Launcher jest zajęty przygotowywaniem plików.")?;
 
+    // "Anuluj" pressed from now on stops the work below (see `cancel_prepare`).
+    let cancelled = state.prepare_cancel.notified();
+    tokio::pin!(cancelled);
+    cancelled.as_mut().enable();
+
     let v = &pack.preview;
     let input = ProfileInput {
         name,
@@ -324,7 +329,10 @@ pub async fn import_mrpack(
     let (pdir, gdir) = (state.profiles.profile_dir(&profile.id)?, state.profiles.game_dir(&profile.id)?);
     let skip: std::collections::HashSet<String> = skip_optional.into_iter().collect();
 
-    let result = mrpack::install(&state.http, &path, &pack, &gdir, &skip, throttled_reporter(app.clone())).await;
+    let result = tokio::select! {
+        r = mrpack::install(&state.http, &path, &pack, &gdir, &skip, throttled_reporter(app.clone())) => r,
+        _ = &mut cancelled => Err(AppError::Cancelled),
+    };
     let installed = match result {
         Ok(files) => files,
         Err(e) => {
@@ -734,6 +742,19 @@ pub async fn sign_in(app: AppHandle, state: State<'_, AppState>) -> AppResult<Ac
     Ok(info)
 }
 
+/// "Anuluj" while game files are prepared (before a launch or during a
+/// modpack import). Downloads in flight stop at once and their unfinished
+/// files are deleted; files already verified stay for the next attempt.
+/// Returns false when nothing was being prepared.
+#[tauri::command]
+pub fn cancel_prepare(state: State<'_, AppState>) -> bool {
+    let busy = state.preparing.load(Ordering::SeqCst);
+    if busy {
+        state.prepare_cancel.notify_waiters();
+    }
+    busy
+}
+
 #[tauri::command]
 pub fn cancel_sign_in(state: State<'_, AppState>) {
     state.login_cancel.notify_waiters();
@@ -852,6 +873,11 @@ pub async fn play(app: AppHandle, state: State<'_, AppState>, profile_id: String
     }
     let _guard = FlagGuard::acquire(&state.preparing, "Pliki gry są już przygotowywane.")?;
 
+    // "Anuluj" pressed from now on stops the work below (see `cancel_prepare`).
+    let cancelled = state.prepare_cancel.notified();
+    tokio::pin!(cancelled);
+    cancelled.as_mut().enable();
+
     let mut settings = state.config.load();
     settings.validate()?;
     let data_dir = settings.effective_game_dir()?;
@@ -903,29 +929,40 @@ pub async fn play(app: AppHandle, state: State<'_, AppState>, profile_id: String
     say(format!("Katalog danych: {}", data_dir.display()));
     say(format!("Katalog profilu: {}", game_dir.display()));
 
-    let entry: ManifestEntry = manifest(&state, false)
-        .await?
-        .versions
-        .into_iter()
-        .find(|v| v.id == version_id)
-        .ok_or_else(|| AppError::Validation(format!("Wersja {version_id} nie istnieje w oficjalnym manifeście.")))?;
-
     let prepare_started = Instant::now();
-    let prepared = match install::prepare(
-        &state.http,
-        PrepareRequest {
-            data_dir: &data_dir,
-            game_dir: &game_dir,
-            entry: &entry,
-            loader: &profile.input.loader,
-            java_override,
-        },
-        throttled_reporter(app.clone()),
-        log.clone(),
-    )
-    .await
-    {
+    let work = async {
+        let entry: ManifestEntry = manifest(&state, false)
+            .await?
+            .versions
+            .into_iter()
+            .find(|v| v.id == version_id)
+            .ok_or_else(|| AppError::Validation(format!("Wersja {version_id} nie istnieje w oficjalnym manifeście.")))?;
+        install::prepare(
+            &state.http,
+            PrepareRequest {
+                data_dir: &data_dir,
+                game_dir: &game_dir,
+                entry: &entry,
+                loader: &profile.input.loader,
+                java_override,
+            },
+            throttled_reporter(app.clone()),
+            log.clone(),
+        )
+        .await
+    };
+    // Cancelling drops `work`: requests stop at once, unfinished downloads
+    // delete their temporary files and Forge processors are killed.
+    let result = tokio::select! {
+        r = work => r,
+        _ = &mut cancelled => Err(AppError::Cancelled),
+    };
+    let prepared = match result {
         Ok(p) => p,
+        Err(AppError::Cancelled) => {
+            say("Anulowano. Niedokończone pliki usunięto; pobrane i sprawdzone zostają na następny raz.".into());
+            return Err(AppError::Cancelled);
+        }
         Err(e) => {
             say(format!("BŁĄD: {e}"));
             notify_background(&app, "Torchy: nie udało się przygotować gry", &format!("{} — {e}", profile.input.name));
