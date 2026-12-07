@@ -16,7 +16,7 @@ public final class HudLayout {
 
 	/** {x, y, w, h} in GUI pixels. */
 	public static int[] bounds(Module m, Minecraft mc, int screenW, int screenH, boolean preview) {
-		float s = m.scale();
+		float s = m.hudScale();
 		int w = Math.round(m.width(mc, preview) * s);
 		int h = Math.round(m.height(mc, preview) * s);
 		int x = MARGIN + Math.round(m.state().x * Math.max(0, screenW - w - 2 * MARGIN));
@@ -25,7 +25,7 @@ public final class HudLayout {
 	}
 
 	public static void draw(GuiGraphicsExtractor g, Minecraft mc, Module m, int[] b, boolean preview) {
-		float s = m.scale();
+		float s = m.hudScale();
 		g.pose().pushMatrix();
 		g.pose().translate(b[0], b[1]);
 		g.pose().scale(s, s);
@@ -42,7 +42,7 @@ public final class HudLayout {
 
 	/**
 	 * Bounds of all visible elements; one that would cover an earlier element is
-	 * moved below it (if it still fits on screen). {@code fixed} is not moved.
+	 * moved below it (if it still fits on screen). {@code fixed} and elements placed by hand are not moved.
 	 */
 	public static List<Placed> layout(Minecraft mc, int screenW, int screenH, boolean editor, Module fixed) {
 		List<Placed> out = new ArrayList<>();
@@ -51,7 +51,7 @@ public final class HudLayout {
 			boolean preview = editor && !m.hasContent(mc);
 			if (!editor && !m.hasContent(mc)) continue;
 			int[] b = bounds(m, mc, screenW, screenH, preview);
-			if (m != fixed) {
+			if (m != fixed && !m.state().free) {
 				int[] moved = b.clone();
 				boolean again = true;
 				for (int guard = 0; again && guard < 8; guard++) {

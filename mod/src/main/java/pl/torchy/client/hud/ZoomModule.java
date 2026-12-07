@@ -15,7 +15,7 @@ public final class ZoomModule extends Module {
 	private boolean cinematicOn;
 
 	public ZoomModule() {
-		super("zoom", "Zoom", "Przybliżenie pod klawiszem C", "Trzymaj C, żeby przybliżyć widok jak lunetą. Kółko myszy zmienia przybliżenie, puszczenie klawisza wraca do normalnego widoku.", Category.OTHER, "C");
+		super("zoom", "Zoom", "Przybliżenie pod C", "Trzymaj C, żeby przybliżyć widok jak lunetą. Kółko myszy zmienia przybliżenie, puszczenie klawisza wraca do normalnego widoku.", Category.OTHER, "C");
 	}
 
 	@Override

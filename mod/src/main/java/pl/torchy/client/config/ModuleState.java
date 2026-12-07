@@ -11,6 +11,10 @@ public final class ModuleState {
 	/** HUD anchor: 0 = left/top edge, 1 = right/bottom edge of the free space. */
 	public float x;
 	public float y;
+	/** Extra size set in the HUD editor (mouse wheel), on top of the module's own scale. */
+	public float hudScale = 1F;
+	/** Placed by hand in the editor: stays exactly there instead of moving out of other elements' way. */
+	public boolean free;
 	public Map<String, Integer> options = new HashMap<>();
 
 	public ModuleState() {

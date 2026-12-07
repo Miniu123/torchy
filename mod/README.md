@@ -13,7 +13,12 @@ Launcher ma ten mod wbudowany i sam kopiuje go do profili Fabric 26.3 (razem z F
 |---|---|
 | Menu główne Torchy | w stylu launchera: nocne niebo nad pikselowymi wzgórzami, na środku duże przyciski Jednoosobowa i Wieloosobowa (pod nimi Realms i skrót do modów), z boku pasek ustawień: Mody Torchy, Opcje, Język, Dostępność, Wyjdź z gry; zwykłe menu wybierzesz w Torchy Theme |
 | Okno modów | **Prawy Shift** w grze albo przycisk Torchy w menu pauzy: kategorie, wyszukiwarka (**Ctrl+F**), kafelki i panel ustawień wybranego modułu |
-| GUI Editor | **L** w oknie modów albo „Edytuj HUD” (w świecie): przeciąganie, przyciąganie do krawędzi i środka, **R** przywraca położenie |
+| Serwery | zamiast zwykłej listy serwerów: zakładki **Twoje serwery** (Twoja lista z gry) i **Polecane** (Hypixel, CubeCraft, Wynncraft, Minemen Club), z ikonami, MOTD, graczami i pingiem; dodawanie, edycja i połączenie bezpośrednie w oknach Torchy z podglądem serwera na żywo (ikona, MOTD, gracze, ping), usuwanie przez okno gry, „Klasyczna lista” otwiera zwykły ekran (np. dla LAN) |
+| Światy | lista światów jednoosobowych w stylu Torchy: ikona, data, tryb gry, oznaczenia (Hardcore, W użyciu, Niezgodny), wyszukiwarka, Graj / Nowy świat / Edytuj / Odtwórz / Usuń (działa jak w grze, z kopiami zapasowymi i ostrzeżeniami); „Klasyczna lista” otwiera zwykły ekran |
+| Menu pauzy | Esc w grze: Wróć do gry, Osiągnięcia, Statystyki, Opcje, Opcje świata, **Torchy Client**, **Edytor HUD**, Gracze, opcje od serwera i wyjście; obok karta sesji (czas w świecie, gracze i Twój ping na serwerze, dzień w świecie, FPS) |
+| Ekrany łączenia i wczytywania | łączenie z serwerem, wczytywanie świata, zapisywanie i rozłączenie w stylu Torchy: animowana pochodnia, pasek postępu i wskazówki |
+| Animacje | ekwipunek i skrzynie szybko rosną przy otwarciu i maleją przy zamknięciu, menu pauzy odjeżdża przy powrocie do gry, w oknie modów przełączniki przesuwają się płynnie, a listy przewijają się miękko; okna Torchy wjeżdżają i rosną przy otwarciu, przyciski płynnie się podświetlają (z błyskiem na pomarańczowych), wiersze list wsuwają się po kolei, zakładki przesuwają znacznik; w tle spadające gwiazdy, chmury i iskry z pochodni; wszystko wyłączysz w Torchy Theme → Animacje okien |
+| GUI Editor | **L** w oknie modów albo „Edytuj HUD” (w świecie): przeciąganie, przyciąganie do krawędzi, środka i innych elementów (**Shift** albo przycisk wyłącza), **kółko myszy** zmienia rozmiar (50–250%), **strzałki** przesuwają o 1 px (z Shift o 10), **PPM** ukrywa element, panel **Elementy** włącza i wyłącza elementy HUD, **R** przywraca zaznaczony element; ręcznie ustawione elementy zostają dokładnie tam, gdzie je położysz |
 
 **HUD**
 
@@ -34,7 +39,7 @@ Launcher ma ten mod wbudowany i sam kopiuje go do profili Fabric 26.3 (razem z F
 | Moduł | Co robi |
 |---|---|
 | Keystrokes | W, A, S, D, spacja, przyciski myszy i CPS (skrót **K**) |
-| Crosshair Customizer | krzyż, kropka, oba lub okrąg, 6 kolorów, rozmiar |
+| Crosshair Customizer | domyślnie cienka strzałka **^** (czubek to środek ekranu), do tego krzyż, kropka, oba lub okrąg, 6 kolorów, rozmiar |
 | CPS | kliknięcia na sekundę (lewy i prawy) |
 | Combo | Twoje trafienia z rzędu |
 | Reach Display | odległość Twojego ostatniego ciosu (tylko informacja) |
@@ -62,7 +67,7 @@ Launcher ma ten mod wbudowany i sam kopiuje go do profili Fabric 26.3 (razem z F
 | Bez kołysania | wyłącza kołysanie widoku (opcja gry) |
 | Czysta pogoda | nie rysuje deszczu, śniegu ani kropel na Twoim ekranie |
 | Czas sesji | ile grasz od wejścia do świata |
-| Torchy Theme | przezroczystość paneli HUD (0–90%), przezroczyste okno modów, wybór menu głównego |
+| Torchy Theme | przezroczystość paneli HUD (0–90%), przezroczyste okno modów, wybór menu głównego, listy serwerów i innych ekranów (lista światów, menu pauzy, łączenie i wczytywanie), każde Torchy albo zwykłe, oraz włączanie animacji okien |
 
 Moduły zmieniające opcje gry zapamiętują Twoje poprzednie ustawienie i przywracają je po wyłączeniu.
 

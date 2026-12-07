@@ -7,6 +7,7 @@ import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.fabricmc.loader.api.FabricLoader;
+import org.jspecify.annotations.Nullable;
 import net.minecraft.client.KeyMapping;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.client.screen.v1.Screens;
@@ -24,7 +25,9 @@ import pl.torchy.client.hud.HudLayout;
 import pl.torchy.client.hud.Module;
 import pl.torchy.client.hud.Modules;
 import pl.torchy.client.screen.HudEditorScreen;
+import pl.torchy.client.screen.ContainerAnim;
 import pl.torchy.client.screen.TorchyMenuScreen;
+import pl.torchy.client.screen.TorchyPauseScreen;
 
 /**
  * Torchy Client: the in-game part of "Tryb Torchy" in the Torchy launcher.
@@ -84,7 +87,7 @@ public final class TorchyClient implements ClientModInitializer {
 		});
 		// A "Torchy" button on the pause menu and the vanilla title screen opens the mods menu.
 		ScreenEvents.AFTER_INIT.register((client, screen, w, h) -> {
-			if (screen instanceof PauseScreen || screen.getClass() == TitleScreen.class) {
+			if ((screen instanceof PauseScreen && !(screen instanceof TorchyPauseScreen)) || screen.getClass() == TitleScreen.class) {
 				Screens.getWidgets(screen).add(Button.builder(Component.literal("Torchy"), b -> client.gui.setScreen(new TorchyMenuScreen(screen)))
 					.bounds(4, 4, 64, 20).build());
 			}
@@ -114,7 +117,21 @@ public final class TorchyClient implements ClientModInitializer {
 		}
 	}
 
+	private static @Nullable Object lastLevel;
+	private static long joinedAt = System.currentTimeMillis();
+
+	/** When the current world or server was joined (for the session time in the pause menu). */
+	public static long worldJoinedAt() {
+		return joinedAt;
+	}
+
 	private static void tick(Minecraft mc) {
+		ContainerAnim.tick(mc);
+		if (mc.level != lastLevel) {
+			// A new world, server or dimension change keeps the session when the connection stays.
+			if (lastLevel == null || mc.level == null) joinedAt = System.currentTimeMillis();
+			lastLevel = mc.level;
+		}
 		PvpStats.tick(mc);
 		Modules.ZOOM.tick(mc, zoomKey.isDown());
 		while (menuKey.consumeClick()) {

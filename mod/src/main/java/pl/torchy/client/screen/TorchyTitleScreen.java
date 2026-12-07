@@ -19,6 +19,7 @@ import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import org.jspecify.annotations.Nullable;
+import pl.torchy.client.Anim;
 import pl.torchy.client.Icons;
 import pl.torchy.client.Theme;
 import pl.torchy.client.TorchyClient;
@@ -37,6 +38,9 @@ public final class TorchyTitleScreen extends TitleScreen {
 
 	private final List<Hit> hits = new ArrayList<>();
 	private @Nullable Component tooltip;
+	private final Anim.Hover hover = new Anim.Hover();
+	/** First time this menu was shown in this game session: the entrance animation plays once. */
+	private static long opened;
 
 	private record Hit(int x, int y, int w, int h, Runnable action, String label) {
 		boolean contains(double mx, double my) {
@@ -51,6 +55,7 @@ public final class TorchyTitleScreen extends TitleScreen {
 	@Override
 	protected void init() {
 		// Everything is drawn and handled by this screen; no vanilla widgets.
+		if (opened == 0) opened = System.currentTimeMillis();
 	}
 
 	@Override
@@ -110,6 +115,36 @@ public final class TorchyTitleScreen extends TitleScreen {
 		g.fill(mx + c * 5, my + c * 4, mx + c * 6, my + c * 5, 0xFFD6CDA4);
 		g.fill(mx + c * 3, my + c * 5, mx + c * 5, my + c * 7, 0xFFD6CDA4);
 
+		// Shooting star every few seconds, from a different spot each time.
+		long cycle = (long) (t / 6.5);
+		double sp = t / 6.5 - cycle;
+		if (sp < 0.16) {
+			double k = sp / 0.16;
+			int sx0 = (int) (w * 0.1) + hash((int) cycle * 17 + 3) % Math.max(1, (int) (w * 0.6));
+			int sy0 = (int) (h * 0.04) + hash((int) cycle * 29 + 1) % Math.max(1, (int) (h * 0.2));
+			int len = Math.max(40, w / 6);
+			for (int i = 0; i < 14; i++) {
+				double f = k - i * 0.025;
+				if (f < 0) break;
+				int px = sx0 + (int) (f * len * 2);
+				int py = sy0 + (int) (f * len * 0.7);
+				int a = (int) ((1 - i / 14.0) * (1 - k * 0.6) * 230);
+				g.fill(px, py, px + (i == 0 ? 2 : 1), py + (i == 0 ? 2 : 1), Theme.withAlpha(i < 2 ? 0xFFF7E6 : 0xFFD76A, a));
+			}
+		}
+
+		// Slow pixel clouds drifting past the moon.
+		for (int i = 0; i < 3; i++) {
+			int cw = 40 + hash(i * 5 + 2) % 50;
+			int span = w + cw * 2;
+			int cx = (int) ((t * (4 + i * 2) + hash(i * 11) % span) % span) - cw;
+			int cy = (int) (h * (0.08 + i * 0.07));
+			int col = Theme.withAlpha(0x2A3157, 0x55 - i * 0x10);
+			g.fill(cx, cy + 4, cx + cw, cy + 10, col);
+			g.fill(cx + cw / 5, cy, cx + cw * 3 / 5, cy + 4, col);
+			g.fill(cx + cw / 2, cy + 2, cx + cw * 4 / 5, cy + 4, col);
+		}
+
 		// Hills: far, middle (with pines), near (grass and dirt).
 		int far = (int) (h * 0.66);
 		for (int x = 0; x < w; x += 4) {
@@ -152,6 +187,14 @@ public final class TorchyTitleScreen extends TitleScreen {
 			g.fill(tx + 6 - rad, ty + 6 - rad, tx + 6 + rad, ty + 6 + rad, Theme.withAlpha(0xFF9A3C, 10 + (4 - r) * 6));
 		}
 		Theme.torch(g, tx, ty, 1);
+		// Embers rising from the flame.
+		for (int i = 0; i < 10; i++) {
+			double life = (t * 0.45 + i / 10.0) % 1.0;
+			int ex = tx + 6 + (int) (Math.sin(t * 2.1 + i * 1.7) * 7 * life);
+			int ey = ty + 2 - (int) (life * 46);
+			int a = (int) ((1 - life) * 220);
+			g.fill(ex, ey, ex + 1, ey + 1, Theme.withAlpha(i % 3 == 0 ? 0xFFD166 : 0xFF8A2A, a));
+		}
 
 		// Fireflies.
 		for (int i = 0; i < 16; i++) {
@@ -175,7 +218,11 @@ public final class TorchyTitleScreen extends TitleScreen {
 	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float a) {
 		hits.clear();
 		tooltip = null;
+		hover.frame();
 		boolean small = width < 520;
+		float logoIn = Anim.easeOut(Anim.progress(opened, 420));
+		g.pose().pushMatrix();
+		g.pose().translate(0, -(1 - logoIn) * 20);
 
 		// Logo.
 		int lx = 14;
@@ -200,11 +247,26 @@ public final class TorchyTitleScreen extends TitleScreen {
 		Theme.box(g, ax + 7, 20, 6, 6, Theme.GREEN);
 		g.text(font, name, ax + 16, 19, Theme.TEXT, false);
 
+		g.pose().popMatrix();
+
 		int top = ly + 40;
 		int bottom = height - 22;
+		// The rail slides in from the left, the play panel rises, the status bar comes up last.
+		float railIn = Anim.easeOut(Anim.progress(opened, 420, 120));
+		g.pose().pushMatrix();
+		g.pose().translate(-(1 - railIn) * 40, 0);
 		int railW = sideRail(g, top, bottom, small, mouseX, mouseY);
+		g.pose().popMatrix();
+		float playIn = Anim.easeOutBack(Anim.progress(opened, 480, 220));
+		g.pose().pushMatrix();
+		g.pose().translate(0, (1 - playIn) * 30);
 		playColumn(g, 14 + railW + 12, top, bottom, mouseX, mouseY);
+		g.pose().popMatrix();
+		float barIn = Anim.easeOut(Anim.progress(opened, 360, 420));
+		g.pose().pushMatrix();
+		g.pose().translate(0, (1 - barIn) * 16);
 		statusBar(g, mouseX, mouseY);
+		g.pose().popMatrix();
 		if (tooltip != null) g.setTooltipForNextFrame(font, font.split(tooltip, 200), mouseX, mouseY);
 	}
 
@@ -267,12 +329,15 @@ public final class TorchyTitleScreen extends TitleScreen {
 			int bw = rw - 8;
 			boolean hover = mx >= bx && my >= y && mx < bx + bw && my < y + itemH;
 			boolean quit = i == items.length - 1;
-			if (hover) {
-				Theme.box(g, bx, y, bw, itemH, quit ? 0x33E8394D : 0x26FFFFFF);
-				g.fill(bx, y + 4, bx + 2, y + itemH - 4, quit ? Theme.RED : Theme.GOLD);
+			float hv = this.hover.get("rail:" + i, hover);
+			if (hv > 0) {
+				Theme.box(g, bx, y, bw, itemH, Theme.withAlpha(quit ? 0xE8394D : 0xFFFFFF, Math.round((quit ? 0x33 : 0x26) * hv)));
+				int bar = Math.round((itemH - 8) * hv);
+				g.fill(bx, y + itemH / 2 - bar / 2, bx + 2, y + itemH / 2 - bar / 2 + bar, quit ? Theme.RED : Theme.GOLD);
 			}
-			Icons.draw(g, items[i][0], bx + (small ? (bw - 16) / 2 : 6), y + 4, 1);
-			if (!small) g.text(font, items[i][1], bx + 28, y + 8, hover ? (quit ? 0xFFFF6170 : 0xFFFFFFFF) : Theme.TEXT, false);
+			int nudge = Math.round(hv * 2);
+			Icons.draw(g, items[i][0], bx + (small ? (bw - 16) / 2 : 6 + nudge), y + 4, 1);
+			if (!small) g.text(font, items[i][1], bx + 28 + nudge, y + 8, Anim.mix(Theme.TEXT, quit ? 0xFFFF6170 : 0xFFFFFFFF, hv), false);
 			else if (hover) tooltip = Component.literal(items[i][1]);
 			hits.add(new Hit(bx, y, bw, itemH, actions[i], items[i][2]));
 			y += itemH + 4;
@@ -300,10 +365,11 @@ public final class TorchyTitleScreen extends TitleScreen {
 		int y = cy + 26;
 
 		// Singleplayer: the big orange button.
-		boolean hs = mx >= ix && my >= y && mx < ix + iw && my < y + bigH;
-		Theme.box(g, ix, y, iw, bigH, hs ? 0xFFFFB347 : Theme.ORANGE);
-		g.fill(ix + 1, y + 1, ix + iw - 1, y + bigH / 2, hs ? 0xFFFFD27A : 0xFFFFB347);
-		Theme.frame(g, ix, y, iw, bigH, 0x66FFE8B0);
+		float hs = hover.get("sp", mx >= ix && my >= y && mx < ix + iw && my < y + bigH);
+		Theme.box(g, ix, y, iw, bigH, Anim.mix(Theme.ORANGE, 0xFFFFB347, hs));
+		g.fill(ix + 1, y + 1, ix + iw - 1, y + bigH / 2, Anim.mix(0xFFFFB347, 0xFFFFD27A, hs));
+		Theme.frame(g, ix, y, iw, bigH, Anim.mix(0x66FFE8B0, 0xDDFFF1C4, hs));
+		shine(g, ix, y, iw, bigH, hs);
 		bigButtonContent(g, "world", "JEDNOOSOBOWA", "Twoje światy", ix, y, iw, bigH, INK, 0xB02A1404, 0xFF1A1E36);
 		hits.add(new Hit(ix, y, iw, bigH, () -> minecraft.gui.setScreen(new SelectWorldScreen(this)), "singleplayer"));
 		y += bigH + gap;
@@ -311,8 +377,9 @@ public final class TorchyTitleScreen extends TitleScreen {
 		// Multiplayer: same size, navy.
 		boolean mpAllowed = minecraft.allowsMultiplayer();
 		boolean hm = mx >= ix && my >= y && mx < ix + iw && my < y + bigH;
-		Theme.box(g, ix, y, iw, bigH, mpAllowed && hm ? BTN_HOVER : BTN);
-		Theme.frame(g, ix, y, iw, bigH, mpAllowed && hm ? Theme.GOLD : 0x40FFB800);
+		float hmv = hover.get("mp", mpAllowed && hm);
+		Theme.box(g, ix, y, iw, bigH, Anim.mix(BTN, BTN_HOVER, hmv));
+		Theme.frame(g, ix, y, iw, bigH, Anim.mix(0x40FFB800, Theme.GOLD, hmv));
 		bigButtonContent(g, "server", "WIELOOSOBOWA", mpAllowed ? "Serwery i LAN" : "Niedostępne na tym koncie", ix, y, iw, bigH,
 			mpAllowed ? 0xFFF4EFE6 : 0xFF6F7593, Theme.MUTED, 0xFF0D1021);
 		if (mpAllowed) {
@@ -326,9 +393,9 @@ public final class TorchyTitleScreen extends TitleScreen {
 		y += bigH + gap;
 
 		// Realms: a smaller button.
-		boolean hr = mpAllowed && mx >= ix && my >= y && mx < ix + iw && my < y + 22;
-		Theme.box(g, ix, y, iw, 22, hr ? BTN_HOVER : 0x8C24273E);
-		Theme.frame(g, ix, y, iw, 22, hr ? 0x80FFB800 : 0x1FFFFFFF);
+		float hr = hover.get("realms", mpAllowed && mx >= ix && my >= y && mx < ix + iw && my < y + 22);
+		Theme.box(g, ix, y, iw, 22, Anim.mix(0x8C24273E, BTN_HOVER, hr));
+		Theme.frame(g, ix, y, iw, 22, Anim.mix(0x1FFFFFFF, 0x80FFB800, hr));
 		Icons.draw(g, "clearweather", ix + 5, y + 3, 1);
 		g.text(font, "Realms", ix + 26, y + 7, mpAllowed ? Theme.TEXT : 0xFF6F7593, false);
 		String rs = "serwery Mojang";
@@ -338,13 +405,25 @@ public final class TorchyTitleScreen extends TitleScreen {
 
 		// Torchy Client strip.
 		long on = Modules.ALL.stream().filter(Module::enabled).count();
-		boolean ht = mx >= ix && my >= y && mx < ix + iw && my < y + 26;
-		Theme.box(g, ix, y, iw, 26, ht ? 0x33FFB800 : 0x1AFFFFFF);
-		Theme.frame(g, ix, y, iw, 26, ht ? 0x80FFB800 : 0x22FFFFFF);
+		float ht = hover.get("torchy", mx >= ix && my >= y && mx < ix + iw && my < y + 26);
+		Theme.box(g, ix, y, iw, 26, Anim.mix(0x1AFFFFFF, 0x33FFB800, ht));
+		Theme.frame(g, ix, y, iw, 26, Anim.mix(0x22FFFFFF, 0x80FFB800, ht));
 		Theme.toggle(g, ix + 6, y + 8, true);
 		g.text(font, "Torchy Client " + TorchyClient.version(), ix + 31, y + 4, Theme.TEXT, false);
 		g.text(font, Theme.fit(font, on + "/" + Modules.ALL.size() + " modułów · Prawy Shift w grze", iw - 37), ix + 31, y + 14, Theme.MUTED, false);
 		hits.add(new Hit(ix, y, iw, 26, () -> minecraft.gui.setScreen(new TorchyMenuScreen(this)), "torchy"));
+	}
+
+	/** Light streak running over a hovered orange button. */
+	private static void shine(GuiGraphicsExtractor g, int x, int y, int w, int h, float hv) {
+		if (hv <= 0) return;
+		float p = (System.currentTimeMillis() % 1300) / 1300F;
+		int sx = x - 14 + Math.round((w + 28) * p);
+		int a = Math.round(0x48 * hv);
+		for (int i = 0; i < 10; i++) {
+			int cx = sx + i - 5;
+			if (cx > x && cx < x + w - 1) g.fill(cx, y + 1, cx + 1, y + h - 1, Theme.withAlpha(0xFFFFFF, a - Math.abs(i - 5) * (a / 6)));
+		}
 	}
 
 	private void bigButtonContent(GuiGraphicsExtractor g, String icon, String title, String sub, int x, int y, int w, int h, int ink, int subInk, int iconBg) {

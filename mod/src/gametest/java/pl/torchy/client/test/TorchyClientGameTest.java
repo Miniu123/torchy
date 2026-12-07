@@ -19,8 +19,13 @@ import pl.torchy.client.TorchyClient;
 import pl.torchy.client.config.TorchyConfig;
 import pl.torchy.client.config.Waypoint;
 import pl.torchy.client.screen.HudEditorScreen;
+import pl.torchy.client.screen.TorchyServersScreen;
+import pl.torchy.client.hud.HudLayout;
 import pl.torchy.client.hud.Modules;
 import pl.torchy.client.screen.TorchyMenuScreen;
+import pl.torchy.client.screen.TorchyPauseScreen;
+import pl.torchy.client.screen.TorchyServerFormScreen;
+import pl.torchy.client.screen.TorchyWorldsScreen;
 import pl.torchy.client.screen.TorchyTitleScreen;
 
 /** Opens a test world, prepares armour and effects, and screenshots the Torchy HUD, menu and editor. */
@@ -63,8 +68,90 @@ public final class TorchyClientGameTest implements FabricClientGameTest {
 
 		// Every button of the main menu really opens its screen.
 		// With no worlds yet, the world list goes straight to "Create world".
-		clickAndExpect(ctx, "singleplayer", Screen.class, mc -> mc.gui.screen() instanceof SelectWorldScreen || mc.gui.screen() instanceof CreateWorldScreen);
-		clickAndExpect(ctx, "multiplayer", Screen.class, mc -> mc.gui.screen() instanceof SafetyScreen || mc.gui.screen() instanceof JoinMultiplayerScreen);
+		clickAndExpect(ctx, "singleplayer", Screen.class, mc -> mc.gui.screen() instanceof SelectWorldScreen || mc.gui.screen() instanceof CreateWorldScreen
+			|| mc.gui.screen() instanceof TorchyWorldsScreen);
+		clickAndExpect(ctx, "multiplayer", Screen.class, mc -> mc.gui.screen() instanceof SafetyScreen || mc.gui.screen() instanceof TorchyServersScreen);
+
+		// Torchy server list: the vanilla screen is replaced, both tabs work.
+		ctx.runOnClient(mc -> mc.gui.setScreen(new JoinMultiplayerScreen(new TorchyTitleScreen())));
+		ctx.waitForScreen(TorchyServersScreen.class);
+		ctx.waitTicks(60);
+		log(ctx.takeScreenshot("servers-recommended"));
+		click(ctx, "row:0");
+		click(ctx, "tab:mine");
+		ctx.waitTicks(3);
+		if (ctx.computeOnClient(mc -> mc.gui.screen() instanceof TorchyServersScreen t && t.onRecommendedTab())) {
+			throw new AssertionError("Zakładka „Twoje serwery” się nie otworzyła");
+		}
+		log(ctx.takeScreenshot("servers-mine"));
+		click(ctx, "tab:recommended");
+		click(ctx, "row:0");
+		click(ctx, "save");
+		click(ctx, "tab:mine");
+		ctx.waitTicks(40);
+		log(ctx.takeScreenshot("servers-mine-saved"));
+		if (ctx.computeOnClient(mc -> mc.gui.screen() instanceof TorchyServersScreen t ? t.target("row:0") : null) == null) {
+			throw new AssertionError("„Dodaj do moich” nie dodało serwera do listy");
+		}
+		click(ctx, "row:0");
+		click(ctx, "delete");
+		ctx.waitForScreen(net.minecraft.client.gui.screens.ConfirmScreen.class);
+		ctx.clickScreenButton("selectServer.deleteButton");
+		ctx.waitForScreen(TorchyServersScreen.class);
+
+		// Torchy "add server" form: preview of the typed address, resource pack choice, saving.
+		click(ctx, "add");
+		ctx.waitForScreen(TorchyServerFormScreen.class);
+		ctx.waitTicks(10);
+		log(ctx.takeScreenshot("server-add-empty"));
+		ctx.runOnClient(mc -> ((TorchyServerFormScreen) mc.gui.screen()).fill("Test Hypixel", "mc.hypixel.net"));
+		click(ctx, "field:Adres serwera");
+		if (!ctx.computeOnClient(mc -> ((TorchyServerFormScreen) mc.gui.screen()).ipFocused())) {
+			throw new AssertionError("Kliknięcie w pole adresu go nie zaznaczyło");
+		}
+		click(ctx, "pack:1");
+		if (ctx.computeOnClient(mc -> ((TorchyServerFormScreen) mc.gui.screen()).pack()) != net.minecraft.client.multiplayer.ServerData.ServerPackStatus.ENABLED) {
+			throw new AssertionError("Wybór paczek zasobów nie zadziałał");
+		}
+		ctx.waitTicks(90);
+		log(ctx.takeScreenshot("server-add-preview"));
+		click(ctx, "done");
+		ctx.waitForScreen(TorchyServersScreen.class);
+		ctx.waitTicks(5);
+		if (ctx.computeOnClient(mc -> mc.gui.screen() instanceof TorchyServersScreen t ? t.target("row:0") : null) == null) {
+			throw new AssertionError("Formularz nie dodał serwera");
+		}
+		click(ctx, "row:0");
+		click(ctx, "edit");
+		ctx.waitForScreen(TorchyServerFormScreen.class);
+		click(ctx, "cancel");
+		ctx.waitForScreen(TorchyServersScreen.class);
+		click(ctx, "row:0");
+		click(ctx, "delete");
+		ctx.waitForScreen(net.minecraft.client.gui.screens.ConfirmScreen.class);
+		ctx.clickScreenButton("selectServer.deleteButton");
+		ctx.waitForScreen(TorchyServersScreen.class);
+		click(ctx, "direct");
+		ctx.waitForScreen(TorchyServerFormScreen.class);
+		ctx.waitTicks(10);
+		log(ctx.takeScreenshot("server-direct"));
+		click(ctx, "cancel");
+		ctx.waitForScreen(TorchyServersScreen.class);
+		System.out.println("[torchy-test] server forms: OK");
+
+		// Connecting: the Torchy card, and the moved vanilla Cancel button still works.
+		ctx.runOnClient(mc -> net.minecraft.client.gui.screens.ConnectScreen.startConnecting(mc.gui.screen(), mc,
+			net.minecraft.client.multiplayer.resolver.ServerAddress.parseString("10.255.255.1"),
+			new net.minecraft.client.multiplayer.ServerData("Testowy serwer", "10.255.255.1", net.minecraft.client.multiplayer.ServerData.Type.OTHER), false, null));
+		ctx.waitForScreen(net.minecraft.client.gui.screens.ConnectScreen.class);
+		ctx.waitTicks(25);
+		log(ctx.takeScreenshot("loading-connect"));
+		ctx.clickScreenButton("gui.cancel");
+		ctx.waitForScreen(TorchyServersScreen.class);
+		System.out.println("[torchy-test] connect screen cancel: OK");
+		click(ctx, "close");
+		ctx.waitForScreen(TorchyTitleScreen.class);
+		System.out.println("[torchy-test] server list: OK");
 		clickAndExpect(ctx, "options", OptionsScreen.class);
 		clickAndExpect(ctx, "language", LanguageSelectScreen.class);
 		clickAndExpect(ctx, "accessibility", AccessibilityOptionsScreen.class);
@@ -79,6 +166,7 @@ public final class TorchyClientGameTest implements FabricClientGameTest {
 		boolean after = ctx.computeOnClient(mc -> Modules.CLOCK.enabled());
 		if (before == after) throw new AssertionError("Przełącznik Zegara w oknie modów nic nie zmienił");
 		click(ctx, "toggle:clock");
+		click(ctx, "cat:pvp");
 		click(ctx, "tile:crosshair");
 		ctx.waitTicks(3);
 		log(ctx.takeScreenshot("torchy-menu-title"));
@@ -89,6 +177,27 @@ public final class TorchyClientGameTest implements FabricClientGameTest {
 		ctx.setScreen(TorchyTitleScreen::new);
 		ctx.waitTicks(3);
 		System.out.println("[torchy-test] main menu buttons: OK");
+
+		// Waiting screens in the Torchy style.
+		ctx.setScreen(() -> new net.minecraft.client.gui.screens.GenericMessageScreen(net.minecraft.network.chat.Component.translatable("menu.savingLevel")));
+		ctx.waitTicks(15);
+		log(ctx.takeScreenshot("loading-message"));
+		ctx.setScreen(() -> {
+			var p = new net.minecraft.client.gui.screens.ProgressScreen(false);
+			p.progressStart(net.minecraft.network.chat.Component.literal("Usuwanie świata"));
+			p.progressStage(net.minecraft.network.chat.Component.literal("Usuwanie plików"));
+			p.progressStagePercentage(62);
+			return p;
+		});
+		ctx.waitTicks(15);
+		log(ctx.takeScreenshot("loading-progress"));
+		ctx.setScreen(() -> new net.minecraft.client.gui.screens.DisconnectedScreen(new TorchyTitleScreen(),
+			net.minecraft.network.chat.Component.translatable("connect.failed"),
+			net.minecraft.network.chat.Component.literal("Połączenie odrzucone: serwer jest wyłączony.")));
+		ctx.waitTicks(20);
+		log(ctx.takeScreenshot("loading-disconnected"));
+		ctx.setScreen(TorchyTitleScreen::new);
+		ctx.waitTicks(3);
 
 		// Turn on the new HUD modules for the in-game screenshot.
 		ctx.runOnClient(mc -> {
@@ -163,6 +272,36 @@ public final class TorchyClientGameTest implements FabricClientGameTest {
 			ctx.getInput().releaseKey(InputConstants.KEY_C);
 			ctx.waitTicks(10);
 
+			// Pause menu (Esc) in the Torchy style: Torchy Client button and back to the game.
+			ctx.runOnClient(mc -> mc.pauseGame(false));
+			ctx.waitForScreen(TorchyPauseScreen.class);
+			ctx.waitTicks(15);
+			log(ctx.takeScreenshot("pause"));
+			click(ctx, "torchy");
+			ctx.waitForScreen(TorchyMenuScreen.class);
+			ctx.setScreen(TorchyPauseScreen::new);
+			ctx.waitTicks(3);
+			click(ctx, "editor");
+			ctx.waitForScreen(HudEditorScreen.class);
+			ctx.setScreen(TorchyPauseScreen::new);
+			ctx.waitTicks(3);
+			click(ctx, "back");
+			log(ctx.takeScreenshot("pause-closing"));
+			ctx.waitFor(mc -> mc.gui.screen() == null, 40);
+			System.out.println("[torchy-test] pause menu: OK");
+
+			// Inventory: quick open animation, and the close plays its animation before the screen goes.
+			ctx.runOnClient(mc -> mc.gui.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player)));
+			log(ctx.takeScreenshot("inventory-opening"));
+			ctx.waitTicks(10);
+			log(ctx.takeScreenshot("inventory-open"));
+			ctx.runOnClient(mc -> mc.player.closeContainer());
+			if (!ctx.computeOnClient(mc -> mc.gui.screen() instanceof net.minecraft.client.gui.screens.inventory.InventoryScreen)) {
+				throw new AssertionError("Ekwipunek zamknął się bez animacji");
+			}
+			log(ctx.takeScreenshot("inventory-closing"));
+			ctx.waitFor(mc -> mc.gui.screen() == null, 20);
+			System.out.println("[torchy-test] inventory close animation: OK");
 			ctx.setScreen(() -> new TorchyMenuScreen(null, Modules.MINIMAP));
 			ctx.waitTicks(10);
 			log(ctx.takeScreenshot("torchy-menu"));
@@ -189,9 +328,45 @@ public final class TorchyClientGameTest implements FabricClientGameTest {
 			ctx.setScreen(() -> new HudEditorScreen(null));
 			ctx.waitTicks(10);
 			log(ctx.takeScreenshot("torchy-editor"));
+			// Editor: Elementy panel switches modules, the wheel resizes the element under the cursor.
+			click(ctx, "panel");
+			boolean clockBefore = ctx.computeOnClient(mc -> Modules.CLOCK.enabled());
+			click(ctx, "panel:clock");
+			if (clockBefore == ctx.computeOnClient(mc -> Modules.CLOCK.enabled())) throw new AssertionError("Panel Elementy nie przełączył Zegara");
+			click(ctx, "panel:clock");
+			log(ctx.takeScreenshot("torchy-editor-panel"));
+			click(ctx, "panel");
+			float scaleBefore = ctx.computeOnClient(mc -> Modules.ARMOR.state().hudScale);
+			int[] armor = ctx.computeOnClient(mc -> HudLayout.bounds(Modules.ARMOR, mc, mc.getWindow().getGuiScaledWidth(), mc.getWindow().getGuiScaledHeight(), false));
+			double gs = ctx.computeOnClient(mc -> mc.getWindow().getGuiScale());
+			ctx.getInput().setCursorPos((armor[0] + armor[2] / 2.0) * gs, (armor[1] + armor[3] / 2.0) * gs);
+			ctx.getInput().scroll(-2);
+			ctx.waitTicks(3);
+			float after2 = ctx.computeOnClient(mc -> Modules.ARMOR.state().hudScale);
+			if (!(after2 < scaleBefore)) throw new AssertionError("Kółko myszy nie zmniejszyło Armor Status (" + scaleBefore + " -> " + after2 + ")");
+			log(ctx.takeScreenshot("torchy-editor-resized"));
+			ctx.runOnClient(mc -> Modules.ARMOR.resetPosition());
+			System.out.println("[torchy-test] editor panel and resize: OK");
 			ctx.setScreen(() -> null);
 			ctx.waitTicks(5);
 		}
+
+		// The saved test world in the Torchy worlds list.
+		ctx.waitForScreen(TorchyTitleScreen.class);
+		ctx.runOnClient(mc -> mc.gui.setScreen(new SelectWorldScreen(new TorchyTitleScreen())));
+		ctx.waitFor(mc -> mc.gui.screen() instanceof TorchyWorldsScreen w && w.worldCount() > 0, 200);
+		ctx.waitTicks(20);
+		log(ctx.takeScreenshot("worlds"));
+		click(ctx, "row:0");
+		if (ctx.computeOnClient(mc -> ((TorchyWorldsScreen) mc.gui.screen()).selectedId()) == null) {
+			throw new AssertionError("Kliknięcie świata go nie zaznaczyło");
+		}
+		ctx.getInput().setCursorPos(10, 10);
+		ctx.waitTicks(10);
+		log(ctx.takeScreenshot("worlds-selected"));
+		click(ctx, "close");
+		ctx.waitForScreen(TorchyTitleScreen.class);
+		System.out.println("[torchy-test] worlds list: OK");
 	}
 
 	/**
@@ -260,6 +435,11 @@ public final class TorchyClientGameTest implements FabricClientGameTest {
 			Screen s = mc.gui.screen();
 			if (s instanceof TorchyTitleScreen title) return title.target(label);
 			if (s instanceof TorchyMenuScreen menu) return menu.target(label);
+			if (s instanceof TorchyServersScreen servers) return servers.target(label);
+			if (s instanceof HudEditorScreen editor) return editor.target(label);
+			if (s instanceof TorchyServerFormScreen form) return form.target(label);
+			if (s instanceof TorchyWorldsScreen worlds) return worlds.target(label);
+			if (s instanceof TorchyPauseScreen pause) return pause.target(label);
 			return null;
 		});
 		if (t == null) throw new AssertionError("Nie ma przycisku „" + label + "” na ekranie");

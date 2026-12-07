@@ -2,7 +2,7 @@
 	"required": true,
 	"package": "pl.torchy.client.mixin",
 	"compatibilityLevel": "JAVA_25",
-	"client": ["MouseHandlerMixin", "HandItemMixin", "LowFireMixin", "GuiScreenMixin", "CameraFovMixin", "MouseScrollMixin", "WeatherMixin", "RainParticlesMixin"],
+	"client": ["MouseHandlerMixin", "HandItemMixin", "LowFireMixin", "GuiScreenMixin", "JoinMultiplayerScreenAccessor", "CameraFovMixin", "MouseScrollMixin", "WeatherMixin", "RainParticlesMixin", "ConnectScreenMixin", "LevelLoadingScreenMixin", "ProgressScreenMixin", "GenericMessageScreenMixin", "DisconnectedScreenMixin", "WorldSelectionListAccessor", "WorldListEntryAccessor", "PauseScreenInvoker", "SelectWorldScreenAccessor", "ScreenAnimMixin", "ContainerScreenMixin"],
 	"injectors": {
 		"defaultRequire": 1
 	}

@@ -114,7 +114,7 @@ public final class Modules {
 				o.toggleCrouch().set(Boolean.parseBoolean(s));
 			}
 		});
-	public static final OptionTweakModule NO_HURTCAM = new OptionTweakModule("nohurtcam", "No Hurt Cam", "Mniej trzęsienia przy ciosie",
+	public static final OptionTweakModule NO_HURTCAM = new OptionTweakModule("nohurtcam", "No Hurt Cam", "Słabszy przechył kamery",
 		"Zmniejsza przechył kamery po otrzymaniu obrażeń (opcja gry „Przechył przy obrażeniach”).", Category.PVP, false,
 		new OptionTweakModule.Tweak() {
 			public String save(net.minecraft.client.Options o) {
@@ -170,7 +170,7 @@ public final class Modules {
 				o.gamma().set(Mth.clamp(Double.parseDouble(s), 0, 1));
 			}
 		});
-	public static final OptionTweakModule NO_BOBBING = new OptionTweakModule("nobobbing", "Bez kołysania", "Stabilna kamera przy chodzeniu",
+	public static final OptionTweakModule NO_BOBBING = new OptionTweakModule("nobobbing", "Bez kołysania", "Stała kamera przy chodzeniu",
 		"Wyłącza kołysanie widoku podczas chodzenia (opcja gry „Kołysanie widoku”).", Category.OTHER, false,
 		new OptionTweakModule.Tweak() {
 			public String save(net.minecraft.client.Options o) {

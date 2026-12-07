@@ -39,6 +39,18 @@ public abstract class Module {
 		ModuleState d = defaults();
 		state().x = d.x;
 		state().y = d.y;
+		state().hudScale = 1F;
+		state().free = false;
+	}
+
+	public static final float MIN_HUD_SCALE = 0.5F;
+	public static final float MAX_HUD_SCALE = 2.5F;
+
+	/** Module scale times the size picked in the HUD editor. */
+	public float hudScale() {
+		float s = state().hudScale;
+		if (!(s >= MIN_HUD_SCALE)) s = 1F;
+		return scale() * Math.min(MAX_HUD_SCALE, s);
 	}
 
 	public boolean enabled() {

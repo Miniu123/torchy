@@ -13,6 +13,7 @@ import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 import org.jspecify.annotations.Nullable;
+import pl.torchy.client.Anim;
 import pl.torchy.client.Icons;
 import pl.torchy.client.Theme;
 import pl.torchy.client.TorchyClient;
@@ -39,6 +40,8 @@ public final class TorchyMenuScreen extends Screen {
 	private @Nullable Category tab;
 	private Module selected = Modules.ALL.get(0);
 	private double scroll;
+	/** Scroll the selected tile into view on the next frame (opened with a module picked). */
+	private boolean revealSelected;
 	private double detailScroll;
 	private int detailContent;
 	private @Nullable Module dragging;
@@ -71,6 +74,17 @@ public final class TorchyMenuScreen extends Screen {
 		}
 	}
 
+	private final long opened = System.currentTimeMillis();
+	private final Anim.Hover hover = new Anim.Hover();
+	/** When the tile list last changed (category, search), for the tiles popping in one after another. */
+	private long listShown = System.currentTimeMillis();
+	/** When another module was selected, for the details sliding in. */
+	private long detailShown = System.currentTimeMillis();
+	private @Nullable Module shownDetail;
+	private @Nullable Category shownTab;
+	private String shownSearch = "";
+	private int lastCols = -1;
+
 	public TorchyMenuScreen(@Nullable Screen parent) {
 		super(Component.literal("Torchy Mods"));
 		this.parent = parent;
@@ -80,6 +94,7 @@ public final class TorchyMenuScreen extends Screen {
 	public TorchyMenuScreen(@Nullable Screen parent, Module select) {
 		this(parent);
 		this.selected = select;
+		this.revealSelected = true;
 	}
 
 	@Override
@@ -155,8 +170,21 @@ public final class TorchyMenuScreen extends Screen {
 	@Override
 	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float a) {
 		hits.clear();
-		w = Math.min(width - 12, 580);
-		h = Math.min(height - 12, 350);
+		hover.frame();
+		if (tab != shownTab || !search.equals(shownSearch)) {
+			shownTab = tab;
+			shownSearch = search;
+			listShown = System.currentTimeMillis();
+			// A new list starts at the top without scrolling there.
+			hover.set("scroll", (float) scroll);
+		}
+		if (selected != shownDetail) {
+			shownDetail = selected;
+			detailShown = System.currentTimeMillis();
+			hover.set("dscroll", (float) detailScroll);
+		}
+		w = Math.min(width - 12, 720);
+		h = Math.min(height - 12, 400);
 		x0 = (width - w) / 2;
 		y0 = (height - h) / 2;
 		bodyTop = y0 + HEADER_H + 5;
@@ -167,18 +195,18 @@ public final class TorchyMenuScreen extends Screen {
 		detailX = x0 + w - 8 - detailW;
 		gridW = detailX - 9 - gridX;
 
-		// Window with the launcher's warm top edge.
+		// Window with the launcher's warm top edge; it grows into place when opened.
+		Anim.beginOpen(g, opened, x0 + w / 2, y0 + h / 2, 0);
 		Theme.box(g, x0, y0, w, h, windowColor());
 		Theme.frame(g, x0, y0, w, h, 0x40FFB800);
-		g.fill(x0 + 1, y0, x0 + w / 3, y0 + 1, Theme.ORANGE);
-		g.fill(x0 + w / 3, y0, x0 + w * 2 / 3, y0 + 1, Theme.GOLD);
-		g.fill(x0 + w * 2 / 3, y0, x0 + w - 1, y0 + 1, Theme.RED);
+		Theme.topEdge(g, x0, y0, w);
 
 		header(g, mouseX, mouseY);
 		sidebar(g, x0 + 8, mouseX, mouseY);
 		grid(g, mouseX, mouseY);
 		details(g, mouseX, mouseY);
 		help(g);
+		Anim.endOpen(g);
 	}
 
 	// ---- header ----
@@ -197,9 +225,9 @@ public final class TorchyMenuScreen extends Screen {
 
 		// Close.
 		int bx = x0 + w - 22;
-		boolean hoverX = mx >= bx && my >= y0 + 8 && mx < bx + 14 && my < y0 + 22;
-		Theme.box(g, bx, y0 + 8, 14, 14, hoverX ? 0x40FFFFFF : 0x14FFFFFF);
-		Theme.frame(g, bx, y0 + 8, 14, 14, 0x40FFFFFF);
+		float hoverX = hover.get("close", mx >= bx && my >= y0 + 8 && mx < bx + 14 && my < y0 + 22);
+		Theme.box(g, bx, y0 + 8, 14, 14, Anim.mix(0x14FFFFFF, 0x55E8394D, hoverX));
+		Theme.frame(g, bx, y0 + 8, 14, 14, Anim.mix(0x40FFFFFF, 0xAAE8394D, hoverX));
 		g.centeredText(font, "×", bx + 7, y0 + 11, Theme.TEXT);
 		hits.add(new Hit(bx, y0 + 8, 14, 14, this::onClose, null, "close"));
 
@@ -209,9 +237,7 @@ public final class TorchyMenuScreen extends Screen {
 		int ex = bx - 6 - ew;
 		boolean hoverE = mx >= ex && my >= y0 + 8 && mx < ex + ew && my < y0 + 22;
 		if (editorAvailable()) {
-			Theme.box(g, ex, y0 + 8, ew, 14, hoverE ? Theme.GOLD : Theme.ORANGE);
-			g.fill(ex + 1, y0 + 9, ex + ew - 1, y0 + 14, hoverE ? 0xFFFFD76A : Theme.GOLD);
-			g.text(font, edit, ex + 6, y0 + 11, 0xFF2A1404, false);
+			Theme.button(g, font, edit, ex, y0 + 8, ew, 14, Theme.ButtonStyle.PRIMARY, true, hover.get("edit", hoverE));
 			hits.add(new Hit(ex, y0 + 8, ew, 14, this::openEditor, null));
 		} else {
 			Theme.box(g, ex, y0 + 8, ew, 14, 0x24FFFFFF);
@@ -224,8 +250,11 @@ public final class TorchyMenuScreen extends Screen {
 		int sw = Math.min(ex - 8 - sx, 220);
 		if (sw > 60) {
 			int sy = y0 + 8;
-			Theme.box(g, sx, sy, sw, 15, 0xA6050610);
-			Theme.frame(g, sx, sy, sw, 15, searchFocused ? Theme.GOLD : 0x40FFB800);
+			float sf = hover.get("search", searchFocused);
+			Theme.box(g, sx, sy, sw, 15, Anim.mix(0xA6050610, 0xE6050610, sf));
+			Theme.frame(g, sx, sy, sw, 15, Anim.mix(0x40FFB800, Theme.GOLD, sf));
+			int half = Math.round((sw / 2F - 1) * sf);
+			if (half > 0) g.fill(sx + sw / 2 - half, sy + 14, sx + sw / 2 + half, sy + 15, Theme.ORANGE);
 			Theme.frame(g, sx + 5, sy + 4, 6, 6, Theme.MUTED);
 			g.fill(sx + 10, sy + 10, sx + 12, sy + 12, Theme.MUTED);
 			String shown = search.isEmpty() ? "Szukaj modów…" : search;
@@ -260,31 +289,30 @@ public final class TorchyMenuScreen extends Screen {
 		List<Category> cats = new ArrayList<>();
 		cats.add(null);
 		cats.addAll(List.of(Category.values()));
+		// The orange pill slides to the chosen category.
+		float pillY = hover.follow("cat", y + cats.indexOf(tab) * 19);
+		Theme.box(g, sx, Math.round(pillY), sw, 17, Theme.ORANGE);
+		g.fill(sx + 1, Math.round(pillY) + 1, sx + sw - 1, Math.round(pillY) + 8, Theme.GOLD);
 		for (Category c : cats) {
 			String label = c == null ? "Wszystkie" : c.label;
 			long n = c == null ? Modules.ALL.size() : Modules.ALL.stream().filter(m -> m.category == c).count();
-			boolean on = tab == c;
-			boolean hover = mx >= sx && my >= y && mx < sx + sw && my < y + 17;
-			if (on) {
-				Theme.box(g, sx, y, sw, 17, Theme.ORANGE);
-				g.fill(sx + 1, y + 1, sx + sw - 1, y + 8, Theme.GOLD);
-			} else if (hover) {
-				Theme.box(g, sx, y, sw, 17, 0x1FFFFFFF);
-			}
-			g.text(font, label, sx + 6, y + 5, on ? 0xFF2A1404 : Theme.TEXT, false);
+			boolean on = Math.abs(pillY - y) < 9;
+			float hv = hover.get("cat:" + label, tab != c && mx >= sx && my >= y && mx < sx + sw && my < y + 17);
+			if (!on && hv > 0) Theme.box(g, sx, y, sw, 17, Theme.withAlpha(0xFFFFFF, Math.round(0x1F * hv)));
+			g.text(font, label, sx + 6 + Math.round(hv * 2), y + 5, on ? 0xFF2A1404 : Theme.TEXT, false);
 			String num = String.valueOf(n);
 			g.text(font, num, sx + sw - 6 - font.width(num), y + 5, on ? 0xB02A1404 : Theme.MUTED, false);
 			final Category picked = c;
 			hits.add(new Hit(sx, y, sw, 17, () -> {
 				tab = picked;
 				scroll = 0;
-			}, null));
+			}, null, "cat:" + (c == null ? "all" : c.name().toLowerCase(Locale.ROOT))));
 			y += 19;
 		}
 
 		// Summary and quick actions.
 		y += 6;
-		long on = Modules.ALL.stream().filter(Module::enabled).count();
+		long on = Math.round(hover.follow("count", Modules.ALL.stream().filter(Module::enabled).count(), 0.999));
 		Theme.box(g, sx, y, sw, 30, 0x24000000);
 		Theme.frame(g, sx, y, sw, 30, 0x14FFFFFF);
 		g.pose().pushMatrix();
@@ -307,10 +335,8 @@ public final class TorchyMenuScreen extends Screen {
 
 	private int smallButton(GuiGraphicsExtractor g, String label, int x, int y, int bw, int mx, int my, Runnable action) {
 		if (y + 15 > bodyBottom) return y;
-		boolean hover = mx >= x && my >= y && mx < x + bw && my < y + 15;
-		Theme.box(g, x, y, bw, 15, hover ? 0xF2343754 : 0xD924273E);
-		Theme.frame(g, x, y, bw, 15, hover ? 0x66FFB800 : 0x1FFFFFFF);
-		g.centeredText(font, Theme.fit(font, label, bw - 4), x + bw / 2, y + 4, Theme.TEXT);
+		boolean over = mx >= x && my >= y && mx < x + bw && my < y + 15;
+		Theme.button(g, font, label, x, y, bw, 15, Theme.ButtonStyle.NORMAL, true, hover.get("small:" + label, over));
 		hits.add(new Hit(x, y, bw, 15, action, null));
 		return y + 18;
 	}
@@ -318,7 +344,8 @@ public final class TorchyMenuScreen extends Screen {
 	// ---- tiles ----
 
 	private int columns() {
-		return Math.max(1, (gridW + GAP) / (118 + GAP));
+		// Wide enough for the full name and the short description next to the switch.
+		return Math.max(1, (gridW + GAP) / (170 + GAP));
 	}
 
 	private void grid(GuiGraphicsExtractor g, int mx, int my) {
@@ -334,20 +361,37 @@ public final class TorchyMenuScreen extends Screen {
 		int rows = (list.size() + cols - 1) / cols;
 		int content = rows * (TILE_H + GAP);
 		int view = bodyBottom - gridTop;
+		if (revealSelected) {
+			revealSelected = false;
+			int idx = list.indexOf(selected);
+			if (idx >= 0) {
+				int rowTop = (idx / cols) * (TILE_H + GAP);
+				if (rowTop + TILE_H > scroll + view) scroll = rowTop + TILE_H - view;
+				if (rowTop < scroll) scroll = rowTop;
+			}
+		}
 		scroll = Math.max(0, Math.min(scroll, Math.max(0, content - view)));
+		if (cols != lastCols) {
+			lastCols = cols;
+			hover.set("scroll", (float) scroll);
+		}
+		// Smooth scrolling: the drawn position glides after the wheel's target.
+		float shown = hover.follow("scroll", (float) scroll, 0.99999);
 		clipTop = gridTop;
 		clipBottom = bodyBottom;
 		g.enableScissor(gridX - 1, gridTop, gridX + gridW + 1, bodyBottom);
 		for (int i = 0; i < list.size(); i++) {
 			int tx = gridX + (i % cols) * (tileW + GAP);
-			int ty = gridTop + (i / cols) * (TILE_H + GAP) - (int) scroll;
-			tile(g, list.get(i), tx, ty, tileW, mx, my);
+			int ty = gridTop + (i / cols) * (TILE_H + GAP) - Math.round(shown);
+			// Tiles pop in one after another when the list changes.
+			float e = Anim.easeOut(Anim.progress(listShown, 220, Math.min(i, 14) * 22F));
+			tile(g, list.get(i), tx, ty + Math.round((1 - e) * 10), tileW, mx, my);
 		}
 		g.disableScissor();
 		if (list.isEmpty()) g.centeredText(font, "Brak modów dla „" + search + "”", gridX + gridW / 2, gridTop + 20, Theme.MUTED);
 		if (content > view) {
 			int barH = Math.max(12, view * view / content);
-			int barY = gridTop + (int) ((view - barH) * (scroll / (content - view)));
+			int barY = gridTop + (int) ((view - barH) * (Math.min(shown, content - view) / (content - view)));
 			g.fill(gridX + gridW + 3, gridTop, gridX + gridW + 5, bodyBottom, 0x14FFFFFF);
 			g.fill(gridX + gridW + 3, barY, gridX + gridW + 5, barY + barH, 0x99FFB800);
 		}
@@ -363,21 +407,27 @@ public final class TorchyMenuScreen extends Screen {
 		if (y > clipBottom || y + TILE_H < clipTop) return;
 		boolean on = m.enabled();
 		boolean sel = m == selected;
-		boolean hover = mx >= x && my >= Math.max(y, clipTop) && mx < x + tw && my < Math.min(y + TILE_H, clipBottom);
-		Theme.box(g, x, y, tw, TILE_H, on ? 0x26FF8A00 : (hover ? 0x1CFFFFFF : 0x10FFFFFF));
-		Theme.frame(g, x, y, tw, TILE_H, sel ? Theme.GOLD : on ? 0x50FFB800 : (hover ? 0x30FFFFFF : 0x14FFFFFF));
-		if (sel) g.fill(x, y + 4, x + 2, y + TILE_H - 4, Theme.GOLD);
+		boolean over = mx >= x && my >= Math.max(y, clipTop) && mx < x + tw && my < Math.min(y + TILE_H, clipBottom);
+		float hv = hover.get("tile:" + m.id, over);
+		float ov = hover.get("on:" + m.id, on);
+		float sv = hover.get("sel:" + m.id, sel);
+		Theme.box(g, x, y, tw, TILE_H, Anim.mix(Anim.mix(0x10FFFFFF, 0x1CFFFFFF, hv), 0x26FF8A00, ov));
+		int frame = Anim.mix(Anim.mix(Anim.mix(0x14FFFFFF, 0x30FFFFFF, hv), 0x50FFB800, ov), Theme.GOLD, sv);
+		Theme.frame(g, x, y, tw, TILE_H, frame);
+		int accent = Math.round((TILE_H - 8) * sv);
+		if (accent > 0) g.fill(x, y + TILE_H / 2 - accent / 2, x + 2, y + TILE_H / 2 - accent / 2 + accent, Theme.GOLD);
 		addClipped(new Hit(x, y, tw, TILE_H, () -> {
 			selected = m;
 			detailScroll = 0;
 		}, null, "tile:" + m.id));
 
 		Theme.box(g, x + 5, y + 5, 20, 20, 0x99050610);
-		Theme.frame(g, x + 5, y + 5, 20, 20, on ? 0x66FFB800 : 0x22FFFFFF);
-		Icons.draw(g, m.id, x + 7, y + 7, 1);
+		Theme.frame(g, x + 5, y + 5, 20, 20, Anim.mix(0x22FFFFFF, 0x66FFB800, ov));
+		// The icon hops when hovered.
+		Icons.draw(g, m.id, x + 7, y + 7 - Math.round(hv * 1.5F), 1);
 
 		int tgx = x + tw - 25;
-		Theme.toggle(g, tgx, y + 10, on);
+		Theme.toggle(g, tgx, y + 10, ov);
 		addClipped(new Hit(tgx - 3, y + 6, 26, 18, () -> {
 			m.setEnabled(!m.enabled());
 			selected = m;
@@ -386,7 +436,7 @@ public final class TorchyMenuScreen extends Screen {
 
 		int textX = x + 30;
 		int textMax = tgx - 4 - textX;
-		g.text(font, Theme.fit(font, m.name, textMax), textX, y + 6, on ? 0xFFFFFFFF : Theme.TEXT, false);
+		g.text(font, Theme.fit(font, m.name, textMax), textX, y + 6, Anim.mix(Theme.TEXT, 0xFFFFFFFF, Math.max(ov, hv)), false);
 		g.text(font, Theme.fit(font, m.description, textMax), textX, y + 17, Theme.MUTED, false);
 	}
 
@@ -402,10 +452,12 @@ public final class TorchyMenuScreen extends Screen {
 		clipBottom = bodyBottom - 1;
 		int view = clipBottom - clipTop;
 		detailScroll = Math.max(0, Math.min(detailScroll, Math.max(0, detailContent - view)));
+		float dShown = hover.follow("dscroll", (float) detailScroll, 0.99999);
 		g.enableScissor(x + 1, clipTop, x + dw - 1, clipBottom);
-		int top = bodyTop + 7 - (int) detailScroll;
+		int top = bodyTop + 7 - Math.round(dShown);
 		int y = top;
-		int ix = x + 8;
+		// A newly selected module slides in from the right.
+		int ix = x + 8 + Math.round((1 - Anim.easeOut(Anim.progress(detailShown, 220))) * 12);
 		int iw = dw - 16;
 
 		// Big icon, name, chips.
@@ -427,10 +479,12 @@ public final class TorchyMenuScreen extends Screen {
 		// On/off switch.
 		boolean on = m.enabled();
 		boolean hoverT = mx >= ix && my >= y && mx < ix + iw && my < y + 18 && my >= clipTop && my < clipBottom;
-		Theme.box(g, ix, y, iw, 18, on ? 0x33FF8A00 : (hoverT ? 0x26FFFFFF : 0x14FFFFFF));
-		Theme.frame(g, ix, y, iw, 18, on ? 0x80FFB800 : 0x22FFFFFF);
-		g.text(font, on ? "Włączony" : "Wyłączony", ix + 6, y + 5, on ? Theme.GOLD : Theme.MUTED, false);
-		Theme.toggle(g, ix + iw - 26, y + 4, on);
+		float ov = hover.get("don:" + m.id, on);
+		float ht = hover.get("dtoggle", hoverT);
+		Theme.box(g, ix, y, iw, 18, Anim.mix(Anim.mix(0x14FFFFFF, 0x26FFFFFF, ht), 0x33FF8A00, ov));
+		Theme.frame(g, ix, y, iw, 18, Anim.mix(0x22FFFFFF, 0x80FFB800, ov));
+		g.text(font, on ? "Włączony" : "Wyłączony", ix + 6, y + 5, Anim.mix(Theme.MUTED, Theme.GOLD, ov), false);
+		Theme.toggle(g, ix + iw - 26, y + 4, ov);
 		addClipped(new Hit(ix, y, iw, 18, () -> {
 			m.setEnabled(!m.enabled());
 			TorchyConfig.get().save();
@@ -492,16 +546,14 @@ public final class TorchyMenuScreen extends Screen {
 		detailContent = y - top + 6;
 		if (detailContent > view) {
 			int barH = Math.max(12, view * view / detailContent);
-			int barY = clipTop + (int) ((view - barH) * (detailScroll / (detailContent - view)));
+			int barY = clipTop + (int) ((view - barH) * (Math.min(dShown, detailContent - view) / (detailContent - view)));
 			g.fill(x + dw - 3, barY, x + dw - 1, barY + barH, 0x99FFB800);
 		}
 	}
 
 	private int detailButton(GuiGraphicsExtractor g, String label, int x, int y, int bw, int mx, int my, Runnable action) {
-		boolean hover = mx >= x && my >= y && mx < x + bw && my < y + 15 && my >= clipTop && my < clipBottom;
-		Theme.box(g, x, y, bw, 15, hover ? 0xF2343754 : 0xD924273E);
-		Theme.frame(g, x, y, bw, 15, hover ? 0x66FFB800 : 0x1FFFFFFF);
-		g.centeredText(font, Theme.fit(font, label, bw - 6), x + bw / 2, y + 4, Theme.TEXT);
+		boolean over = mx >= x && my >= y && mx < x + bw && my < y + 15 && my >= clipTop && my < clipBottom;
+		Theme.button(g, font, label, x, y, bw, 15, Theme.ButtonStyle.NORMAL, true, hover.get("detail:" + label, over));
 		addClipped(new Hit(x, y, bw, 15, action, null));
 		return y + 18;
 	}
@@ -530,9 +582,10 @@ public final class TorchyMenuScreen extends Screen {
 					y += 14;
 				}
 				boolean sel = i == selectedIdx;
-				Theme.box(g, ox, y, vw, 12, sel ? 0x33FFB800 : 0x14FFFFFF);
-				Theme.frame(g, ox, y, vw, 12, sel ? Theme.GOLD : 0x22FFFFFF);
-				g.text(font, v, ox + 4, y + 2, sel ? Theme.GOLD : Theme.TEXT, false);
+				float cs = hover.get("chip:" + m.id + row.key() + i, sel);
+				Theme.box(g, ox, y, vw, 12, Anim.mix(0x14FFFFFF, 0x33FFB800, cs));
+				Theme.frame(g, ox, y, vw, 12, Anim.mix(0x22FFFFFF, Theme.GOLD, cs));
+				g.text(font, v, ox + 4, y + 2, Anim.mix(Theme.TEXT, Theme.GOLD, cs), false);
 				addClipped(new Hit(ox, y, vw, 12, () -> m.setOption(row.key(), idx), null));
 				ox += vw + 3;
 			}

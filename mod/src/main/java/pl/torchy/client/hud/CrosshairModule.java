@@ -10,9 +10,11 @@ import pl.torchy.client.config.ModuleState;
 /** Custom crosshair: shape, colour and size. Replaces the vanilla crosshair while on. */
 public final class CrosshairModule extends Module {
 	public static final int[] COLORS = {0xFFB800, 0xFF8A00, 0xFFFFFF, 0x7CE38B, 0x5CC8FF, 0xE8394D};
+	/** Thin "^" arrow, the default shape. */
+	public static final int ARROW = 4;
 
 	public CrosshairModule() {
-		super("crosshair", "Crosshair Customizer", "Kształt, kolor i rozmiar", "Własny celownik zamiast zwykłego: krzyż, kropka, oba albo okrąg, w kolorach motywu.", Category.PVP, null);
+		super("crosshair", "Crosshair Customizer", "Kształt, kolor i rozmiar", "Własny celownik zamiast zwykłego: cienka strzałka ^, krzyż, kropka, oba albo okrąg, w kolorach motywu. Czubek strzałki to dokładnie środek ekranu.", Category.PVP, null);
 	}
 
 	@Override
@@ -36,7 +38,7 @@ public final class CrosshairModule extends Module {
 
 	@Override
 	public List<OptionRow> options() {
-		return List.of(OptionRow.choice("style", "Kształt", 1, "Krzyż", "Oba", "Kropka", "Okrąg"),
+		return List.of(OptionRow.choice("style", "Kształt", ARROW, "Krzyż", "Oba", "Kropka", "Okrąg", "Strzałka"),
 			OptionRow.colors("color", "Kolor", 0, COLORS));
 	}
 
@@ -47,7 +49,11 @@ public final class CrosshairModule extends Module {
 	/** Draws the crosshair centred on cx, cy. */
 	public void draw(GuiGraphicsExtractor g, int cx, int cy) {
 		int color = 0xFF000000 | COLORS[Math.floorMod(option("color", 0), COLORS.length)];
-		int style = option("style", 1);
+		int style = option("style", ARROW);
+		if (style == ARROW) {
+			arrow(g, cx, cy, color);
+			return;
+		}
 		int len = size();
 		int gap = 2;
 		if (style == 0 || style == 1) {
@@ -67,6 +73,31 @@ public final class CrosshairModule extends Module {
 			}
 			bar(g, cx - 1, cy - 1, 2, 2, color);
 		}
+	}
+
+	/**
+	 * Thin "^" drawn in real screen pixels (not GUI pixels), so it stays thin at any GUI scale.
+	 * The tip is the aiming point.
+	 */
+	private void arrow(GuiGraphicsExtractor g, int cx, int cy, int color) {
+		double gs = Minecraft.getInstance().getWindow().getGuiScale();
+		int t = gs >= 3 ? 2 : 1;
+		int len = (int) Math.round(size() * gs * 0.9);
+		g.pose().pushMatrix();
+		g.pose().scale((float) (1 / gs), (float) (1 / gs));
+		int px = (int) Math.round(cx * gs);
+		int py = (int) Math.round(cy * gs);
+		// Dark outline first, then the colour on top.
+		for (int pass = 0; pass < 2; pass++) {
+			int o = pass == 0 ? 1 : 0;
+			int c = pass == 0 ? 0x90000000 : color;
+			for (int i = 0; i < len; i++) {
+				int y = py + i;
+				g.fill(px - i - t - o, y - o, px - i + o, y + 1 + o, c);
+				g.fill(px + i - o, y - o, px + i + t + o, y + 1 + o, c);
+			}
+		}
+		g.pose().popMatrix();
 	}
 
 	private static void bar(GuiGraphicsExtractor g, int x, int y, int w, int h, int color) {
