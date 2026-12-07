@@ -112,7 +112,7 @@ function renderBanner(p) {
     banner.dataset.icon = iconKey;
   }
   const active = p.id === state.settings?.selectedProfile;
-  $('pv-kicker').textContent = [p.group ? p.group.toUpperCase() : 'PROFIL', active ? 'AKTYWNY' : ''].filter(Boolean).join(' · ');
+  $('pv-kicker').textContent = [p.group || 'Profil', active ? 'aktywny' : ''].filter(Boolean).join(' · ');
   $('pv-meta').replaceChildren(el('i', { class: `lp-icon lp-${p.loader?.kind || 'vanilla'}`, 'aria-hidden': 'true' }), ` Minecraft ${p.versionId} · ${loaderText(p)}`);
 
   const running = state.gameRunning && state.runningProfile === p.id;
@@ -123,7 +123,7 @@ function renderBanner(p) {
       class: 'btn btn-primary',
       onclick: () => play(p.id),
       disabled: state.preparing || state.gameRunning || !state.versions || undefined,
-    }, preparingThis ? 'PRZYGOTOWYWANIE…' : [icon('play'), ' GRAJ']);
+    }, preparingThis ? 'Przygotowuję…' : [icon('play'), ' Graj']);
   $('pv-actions').replaceChildren(...[main,
     active ? null : el('button', { class: 'btn btn-small', onclick: () => selectProfile(p.id) }, icon('star'), ' Ustaw jako aktywny')].filter(Boolean));
 }

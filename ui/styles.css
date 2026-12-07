@@ -1127,3 +1127,234 @@ body.splash-on { overflow: hidden; }
   .splash { transition: none; }
 }
 body.splash-on .titlebar { z-index: 1001; }
+
+/* ===== Hand-made pass: solid surfaces, hard shadows, flat colours, plain type =====
+   Replaces the glassy, glowing, letter-spaced look of the layers above. */
+:root {
+  --panel: #121524;
+  --panel-solid: #121524;
+  --panel-border: #272b41;
+  --line: #2e3249;
+  --btn: #23273b;
+  --btn-hover: #2c3149;
+  --accent: #f2a23c;
+  --accent-strong: #ffb85c;
+  --accent-ink: #261303;
+  --accent-edge: #b8691a;
+  --radius: 6px;
+  --hard-shadow: 0 3px 0 rgba(0, 0, 0, 0.38);
+}
+
+/* surfaces */
+.panel {
+  background: var(--panel); border: 1px solid var(--panel-border); border-radius: var(--radius);
+  box-shadow: var(--hard-shadow), inset 0 1px 0 rgba(255, 255, 255, 0.035);
+  backdrop-filter: none; -webkit-backdrop-filter: none;
+}
+.play-bar::before { content: none; }
+dialog { border-radius: 8px; border-color: var(--line); box-shadow: 0 4px 0 rgba(0, 0, 0, 0.45), 0 24px 60px rgba(0, 0, 0, 0.5); }
+.toast { border-radius: 4px; border-color: var(--line); box-shadow: var(--hard-shadow); }
+.log-drawer, .pop-menu { border-radius: var(--radius); border-color: var(--line); }
+.log { border-radius: 4px; }
+.card, .pcard, .addon-card, .alt-row, .pv-row, .mod-row, .steps li, .pv-stats div, .account-box, .plan-list li { border-radius: 5px; }
+fieldset { border-radius: 6px; border-color: var(--line); }
+.notice, .note-box, .demo-banner, .pack-warnings, .pack-ack { border-radius: 4px; }
+
+/* buttons: flat colour with a pressed-in bottom edge, like a key */
+.btn {
+  border-radius: 4px; background: var(--btn); border: 1px solid #33384f;
+  box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.3);
+}
+.btn:hover:not(:disabled) { background: var(--btn-hover); border-color: #3f4560; }
+.btn:active:not(:disabled) { transform: translateY(1px); box-shadow: none; }
+.btn-primary, .btn-primary:hover:not(:disabled) {
+  background: var(--accent); color: var(--accent-ink); border-color: var(--accent-edge);
+  box-shadow: inset 0 -3px 0 var(--accent-edge); transform: none;
+}
+.btn-primary:hover:not(:disabled) { background: var(--accent-strong); }
+.btn-primary:active:not(:disabled) { transform: translateY(1px); box-shadow: inset 0 -1px 0 var(--accent-edge); }
+.btn-launch, .btn-launch:hover:not(:disabled) { background: var(--accent); animation: none; }
+.btn-launch:hover:not(:disabled) { background: var(--accent-strong); }
+.btn-launch .launch-main { text-shadow: none; }
+.btn-launch:hover:not(:disabled) .launch-main .i { transform: none; }
+.play-btn .launch-main { letter-spacing: 0.02em; }
+.btn-danger { background: #7d1a2a; border-color: #a3283b; }
+.btn-ghost { box-shadow: none; }
+input, select, textarea { border-radius: 4px; background: #0b0d18; border-color: #2f3349; }
+.split .btn-launch { border-radius: 4px 2px 2px 4px; }
+.split-toggle { border-radius: 2px 4px 4px 2px; }
+.pp-more { border-radius: 4px; }
+
+/* no breathing glows, no hover lifts */
+.dot.ok { animation: none; box-shadow: none; }
+.pcard:hover { transform: none; box-shadow: none; border-color: #444a66; }
+.btn.tile:hover .tile-poster, .btn.tile:focus-visible .tile-poster { transform: none; border-color: var(--accent); box-shadow: 0 3px 0 rgba(0, 0, 0, 0.4); }
+.btn.tile.is-current .tile-poster { box-shadow: 0 3px 0 rgba(0, 0, 0, 0.4); }
+.tile-poster { border-radius: 5px; box-shadow: 0 3px 0 rgba(0, 0, 0, 0.4); }
+.sv-tile { border-radius: 5px; }
+.sv-tile:hover:not(:disabled) { transform: none; }
+.loader-opt span { border-radius: 5px; }
+.loader-opt:hover span { transform: none; }
+.pv-banner, .pd-preview { border-radius: 6px; }
+.pv-icon { border-radius: 6px; }
+.pv-icon:hover { transform: none; }
+.shot { border-radius: 4px; }
+.shot:hover img.loaded { transform: none; }
+
+/* tags instead of pills */
+.badge, .pill, .chip-offline, .tile-badge, .pcard-loader {
+  border-radius: 3px; letter-spacing: 0.02em;
+}
+.badge { background: transparent; border-color: rgba(255, 215, 106, 0.4); }
+.badge-soon { border-radius: 3px; background: rgba(242, 162, 60, 0.14); color: var(--accent-strong); letter-spacing: 0.02em; }
+.pp-chip { border-radius: 4px; }
+.pp-chip.on { color: var(--accent-ink); }
+
+/* type: sentence case, no wide tracking */
+.eyebrow { font-size: 15px; font-weight: 750; letter-spacing: 0; color: var(--text); }
+.vd-sub { text-transform: none; letter-spacing: 0; font-size: 13px; font-weight: 700; }
+.vd-kicker { letter-spacing: 0.02em; font-size: 12px; }
+legend { letter-spacing: 0; color: var(--text); font-size: 15px; }
+.pgroup-head { text-transform: none; letter-spacing: 0; font-size: 13.5px; }
+.pv-stats dt, .pack-facts dt { text-transform: none; letter-spacing: 0; font-size: 12.5px; font-weight: 600; }
+.menu-status, .statusbar, .sb-btn { letter-spacing: 0; }
+.statusbar { text-shadow: none; }
+.hero .subtitle { letter-spacing: 0.02em; font-size: 13px; text-transform: none; }
+.logo { text-shadow: 0 3px 0 rgba(0, 0, 0, 0.5); }
+.logo-torch { filter: none; }
+.tm-label { letter-spacing: 0; }
+
+/* top bar: plain tabs with an underline, solid chips the moon cannot wash out */
+.topnav { background: none; border: 0; padding: 0; gap: 2px; backdrop-filter: none; }
+.topnav-btn { border-radius: 0; padding: 10px 12px 8px; border-bottom: 2px solid transparent; color: #b9b6c9; }
+.topnav-btn:hover { background: none; color: var(--text); border-bottom-color: #4a4f6b; }
+.topnav-btn[aria-current="page"] { background: none; color: var(--text); border-bottom-color: var(--accent); }
+.topnav-btn[aria-current="page"] .badge { background: transparent; color: var(--warn); border-color: rgba(255, 215, 106, 0.4); }
+.account-chip { background: var(--panel); border-color: var(--line); backdrop-filter: none; }
+.setup-chip { background: #2b2413; border-color: #6b5520; }
+.sb-btn { background: var(--panel); border-color: var(--line); border-radius: 4px; }
+
+/* GRAJ panel bits */
+.torchy-mode { background: rgba(255, 255, 255, 0.03); border-color: var(--line); border-radius: 5px; }
+.addon-ic { background: rgba(242, 162, 60, 0.12); border-radius: 5px; }
+.play-icon, .play-icon .pi-art { border-radius: 4px; }
+.steps li::before { border-radius: 4px; }
+.splash-fill { background: var(--accent); }
+.switch-track { border-radius: 4px; }
+.switch-track::after { border-radius: 2px; }
+.tile-play { border-radius: 4px; }
+/* "CLIENT" next to the logo, gold like in the in-game mod */
+.hero .subtitle { color: var(--accent); font-weight: 800; letter-spacing: 0.08em; }
+
+/* ===== Top bar: one indicator that springs to the hovered tab ===== */
+.topnav { position: relative; }
+.topnav-btn, .topnav-btn:hover, .topnav-btn[aria-current="page"] { position: relative; z-index: 1; border-bottom-color: transparent; }
+.topnav-glow, .topnav-ink { position: absolute; left: 0; width: 0; pointer-events: none; will-change: transform, width; }
+.topnav-glow {
+  top: 3px; bottom: 3px; border-radius: 4px; background: rgba(255, 255, 255, 0.06); opacity: 0;
+  transition: transform 0.34s cubic-bezier(0.34, 1.4, 0.64, 1), width 0.34s cubic-bezier(0.34, 1.4, 0.64, 1), opacity 0.18s;
+}
+.topnav-glow.on { opacity: 1; }
+.topnav-ink {
+  bottom: 0; height: 2px; background: var(--accent);
+  transition: transform 0.34s cubic-bezier(0.34, 1.4, 0.64, 1), width 0.34s cubic-bezier(0.34, 1.4, 0.64, 1), background 0.2s, opacity 0.2s;
+}
+.topnav-ink.off-page { background: #ffd9a3; }
+.topnav-ink.none { opacity: 0; }
+.ink-snap .topnav-glow, .ink-snap .topnav-ink { transition: none; }
+
+/* ===== Version tiles: pop up on hover, the chosen one stays up ===== */
+.tiles { padding-top: 12px; }
+.tile-poster { transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.15s; }
+.btn.tile:active:not(:disabled) { transform: none; }
+.btn.tile:hover:not(:disabled) .tile-poster, .btn.tile:focus-visible .tile-poster, .btn.tile.is-current .tile-poster {
+  transform: translateY(-8px); box-shadow: 0 11px 0 rgba(0, 0, 0, 0.32);
+}
+.btn.tile.is-current .tile-poster { border-color: var(--accent); }
+.btn.tile:active:not(:disabled) .tile-poster { transform: translateY(-4px); box-shadow: 0 7px 0 rgba(0, 0, 0, 0.32); transition-duration: 0.08s; }
+@keyframes tile-drop { from { transform: translateY(-8px); box-shadow: 0 11px 0 rgba(0, 0, 0, 0.32); } }
+.btn.tile.is-dropping:not(:hover) .tile-poster { animation: tile-drop 0.32s cubic-bezier(0.34, 1.56, 0.64, 1); }
+
+/* ===== Tryb Torchy: a small campfire that burns along the box while the mode is on ===== */
+.torchy-mode { position: relative; overflow: hidden; isolation: isolate; padding-bottom: 20px; }
+.torchy-mode > :not(.tm-fire) { position: relative; z-index: 1; }
+.torchy-mode.lit .tm-hint { color: #d9d2c4; text-shadow: 0 1px 0 #000, 0 0 6px rgba(10, 8, 14, 0.9); }
+
+.tm-fire {
+  position: absolute; left: 0; right: 0; bottom: 0; height: 44px; z-index: 0; pointer-events: none;
+  transform-origin: 50% 100%; transform: scaleY(0); opacity: 0;
+  transition: transform 0.5s steps(6), opacity 0.3s;
+}
+.torchy-mode.lit .tm-fire { transform: scaleY(1); opacity: 1; }
+/* warm light above the flames + a row of glowing coals */
+.tm-fire::before {
+  content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 100%;
+  background: linear-gradient(0deg, rgba(255, 122, 42, 0.2), rgba(255, 122, 42, 0) 85%);
+}
+.tm-fire::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3px;
+  background: repeating-linear-gradient(90deg, #6e1d1f 0 5px, #e8394d 5px 8px, #ff7a2a 8px 11px, #8a2a1c 11px 15px);
+  animation: tm-coals 1.2s steps(2) infinite;
+}
+@keyframes tm-coals { 50% { filter: brightness(1.35); } }
+
+/* tongues: stepped pixel tips, a yellow core inside, each flickering at its own pace */
+.tm-tongue {
+  position: absolute; left: var(--x); bottom: 2px; width: var(--w); height: var(--h);
+  background: linear-gradient(0deg, #e8394d 0 22%, #ff7a2a 22% 60%, #ffb347 60%);
+  transform-origin: 50% 100%;
+  animation: tm-burn var(--dur) var(--delay) steps(3) infinite alternate;
+}
+.tm-tongue::after {
+  content: ""; position: absolute; left: 30%; right: 30%; bottom: 0; height: 50%;
+  background: linear-gradient(0deg, #ffd166 0 65%, #fff1c4 65%);
+}
+.tm-tongue-1 { clip-path: polygon(0 100%, 0 45%, 25% 45%, 25% 20%, 50% 20%, 50% 0, 75% 0, 75% 30%, 100% 30%, 100% 100%); }
+.tm-tongue-2 { clip-path: polygon(0 100%, 0 30%, 25% 30%, 25% 0, 50% 0, 50% 18%, 75% 18%, 75% 50%, 100% 50%, 100% 100%); }
+.tm-tongue-3 { clip-path: polygon(0 100%, 0 55%, 25% 55%, 25% 25%, 50% 25%, 50% 8%, 75% 8%, 75% 40%, 100% 40%, 100% 100%); }
+@keyframes tm-burn {
+  0% { transform: scaleY(0.62) translateX(0); }
+  50% { transform: scaleY(1) translateX(1px); }
+  100% { transform: scaleY(0.8) translateX(-1px); }
+}
+
+/* sparks drifting up */
+.tm-ember {
+  position: absolute; left: var(--x); bottom: 12px; width: var(--size); height: var(--size);
+  background: var(--c); opacity: 0;
+  animation: tm-rise var(--dur) var(--delay) steps(10) infinite;
+}
+@keyframes tm-rise {
+  0% { opacity: 0; transform: translate(0, 0); }
+  12% { opacity: 1; }
+  75% { opacity: 0.7; }
+  100% { opacity: 0; transform: translate(var(--drift), calc(var(--rise) * -1)) scale(0.5); }
+}
+
+/* switching it on: the fire flares up once, the box and the flame icon light up */
+.torchy-mode.igniting .tm-fire { animation: tm-flare-fire 0.75s steps(5); }
+@keyframes tm-flare-fire { 0% { transform: scaleY(0); } 35% { transform: scaleY(1.7); } 100% { transform: scaleY(1); } }
+.torchy-mode.igniting { animation: tm-flare 0.9s ease-out; }
+@keyframes tm-flare {
+  0% { border-color: var(--line); }
+  20% { border-color: #ff9a3c; background-color: rgba(255, 122, 42, 0.14); }
+  100% { border-color: rgba(255, 154, 60, 0.45); }
+}
+.torchy-mode.lit { border-color: rgba(255, 154, 60, 0.45); }
+.torchy-mode.lit .tm-label .i { color: #ffb347; animation: tm-flicker 1.6s steps(3) infinite; transform-origin: 50% 90%; }
+.torchy-mode.igniting .tm-label .i { animation: tm-icon 0.7s steps(5); }
+@keyframes tm-icon {
+  0% { transform: scale(1); color: var(--accent); }
+  30% { transform: scale(1.6) translateY(-2px); color: #ffd166; }
+  60% { transform: scale(1.2) translateY(-1px); color: #ff7a2a; }
+  100% { transform: scale(1); color: var(--accent); }
+}
+@keyframes tm-flicker { 0%, 100% { transform: scale(1, 1); } 33% { transform: scale(0.94, 1.06); } 66% { transform: scale(1.05, 0.96); } }
+
+/* ===== One size for the Tryb Torchy box, no captions pushing the home screen past the window ===== */
+.tm-hint {
+  font-size: 12px; line-height: 16px; height: 32px; margin: 0;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
+}
+.tm-hint .link-btn { font-size: 12px; margin-left: 0; }
+.vp-credit { margin: 6px 0 0; font-size: 10.5px; line-height: 1.2; color: #7e7b92; }

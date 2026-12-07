@@ -8,7 +8,7 @@ const SHORTCUTS = [
   { keys: ['Ctrl', ','], label: 'Ustawienia', id: 'settings' },
   { keys: ['Ctrl', '1'], label: 'Start', id: 'home' },
   { keys: ['Ctrl', '2'], label: 'Profile', id: 'profiles' },
-  { keys: ['Ctrl', '3'], label: 'Cosmetics (demo)', id: 'cosmetics' },
+  { keys: ['Ctrl', '3'], label: 'Kosmetyki (demo)', id: 'cosmetics' },
   { keys: ['Ctrl', '4'], label: 'Ustawienia', id: 'settings', hidden: true },
   { keys: ['Esc'], label: 'Wstecz / zamknij okno lub log', id: null },
 ];

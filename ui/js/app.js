@@ -14,6 +14,7 @@ import { customIcon, iconMenuItems } from './profile-icons.js';
 import { versionArt, resetVersionArt, updateName } from './version-art.js';
 import { setupWindowControls } from './window-controls.js';
 import { setupSmoothScroll } from './smooth-scroll.js';
+import { setupNavInk } from './nav-ink.js';
 import { setupShortcuts, renderShortcutList } from './shortcuts.js';
 import { startupUpdate, installUpdate, hideSplash, setSplash } from './splash.js';
 
@@ -390,6 +391,9 @@ function pickGroup(key) {
   else { const v = latestInGroup(key); if (v) pickVersion(key, v); }
 }
 
+/** Version group whose tile is currently drawn lifted (the chosen one). */
+let liftedGroup = null;
+
 function renderTiles() {
   const tilesEl = $('vp-tiles');
   const msg = $('vp-msg');
@@ -406,6 +410,9 @@ function renderTiles() {
 
   const groups = buildGroups();
   const chosen = homeChoice()?.group;
+  // The tile that was lifted until now drops back with an animation.
+  const dropping = liftedGroup !== chosen ? liftedGroup : null;
+  liftedGroup = chosen;
   $('vp-selected').textContent = 'Wybierz wersję główną, podwersję wybierzesz obok';
   tilesEl.hidden = false;
   tilesEl.replaceChildren(...groups.map((g) => {
@@ -422,7 +429,7 @@ function renderTiles() {
     const label = `${g.label}${updateName(g.key) ? ` (${updateName(g.key)})` : ''}: ${meta}${installed ? ', pobrana' : ''}${usedBy ? `, profile: ${usedBy}` : ''}`;
     return el('li', {},
       el('button', {
-        class: `btn tile${isCurrent ? ' is-current' : ''}`,
+        class: `btn tile${isCurrent ? ' is-current' : ''}${g.key === dropping ? ' is-dropping' : ''}`,
         'data-group': g.key,
         'aria-label': label,
         'aria-pressed': String(isCurrent),
@@ -443,9 +450,7 @@ function renderTiles() {
       el('span', { class: 'tile-meta' }, meta)));
   }));
   msg.className = 'hint';
-  msg.textContent = state.settings?.showSnapshots || state.settings?.showHistorical
-    ? ''
-    : 'Snapshoty i wersje alpha/beta włączysz w Settings → Gra.';
+  msg.textContent = '';
 }
 
 // ---------- rendering ----------
@@ -771,7 +776,7 @@ function renderProfiles() {
   notice.hidden = !missing.length;
   if (missing.length) {
     notice.replaceChildren(
-      el('span', { class: 'grow' }, 'Zanim zagrasz: ', missing.map((s) => s.title.toLowerCase()).join(', '), '.'),
+      el('span', { class: 'grow' }, 'Zanim zagrasz: ', missing.map((s) => s.title.charAt(0).toLowerCase() + s.title.slice(1)).join(', '), '.'),
       el('button', { class: 'btn btn-small', onclick: missing[0].action.fn, disabled: missing[0].action.disabled || undefined }, missing[0].action.label),
       el('button', { class: 'btn btn-small', onclick: openSetup }, 'Pierwsze kroki'));
   }
@@ -806,7 +811,7 @@ function renderHome() {
   btn.disabled = false;
   sub.replaceChildren();
   if (state.preparing) {
-    main.textContent = state.cancelling ? 'ANULOWANIE…' : 'POBIERANIE…';
+    main.textContent = state.cancelling ? 'Anulowanie…' : 'Pobieranie…';
     name.textContent = state.progressText || 'Pobieranie plików gry';
     btn.disabled = true;
   } else if (state.gameRunning) {
@@ -814,11 +819,11 @@ function renderHome() {
     name.textContent = running ? running.name : '';
     btn.disabled = true;
   } else if (!shown) {
-    setIconText(main, 'play', ' PLAY');
+    setIconText(main, 'play', ' Graj');
     name.textContent = 'Wybierz wersję gry';
     btn.disabled = true;
   } else {
-    setIconText(main, 'play', ' PLAY');
+    setIconText(main, 'play', ' Graj');
     name.textContent = p ? p.name : `Nowy profil ${choice.version}`;
   }
   const info = state.gameRunning ? running : shown;
@@ -834,6 +839,7 @@ function renderHome() {
   const tm = $('chk-torchy-mode');
   tm.checked = state.settings?.torchyMode !== false;
   tm.disabled = state.preparing;
+  setTorchyLit(tm.checked);
   torchyModeHint(p, tm.checked);
 
   const dot = $('home-dot');
@@ -843,18 +849,18 @@ function renderHome() {
   const missing = setupRemaining().filter((s) => s.title !== 'Utwórz pierwszy profil');
   let text; let cls;
   if (state.gameRunning) {
-    text = 'GRA URUCHOMIONA'; cls = 'ok';
+    text = 'Gra uruchomiona'; cls = 'ok';
     actions.append(el('button', { class: 'link-btn', onclick: stopGame }, 'Zatrzymaj grę'));
   } else if (state.preparing) {
-    text = 'PRZYGOTOWYWANIE PLIKÓW'; cls = 'warn';
+    text = 'Przygotowuję pliki gry'; cls = 'warn';
     actions.append(el('button', { class: 'link-btn', onclick: () => showLog() }, 'Pokaż postęp'));
     actions.append(el('button', { class: 'link-btn', onclick: cancelPrepare, disabled: state.cancelling || undefined },
       state.cancelling ? 'Anulowanie…' : 'Anuluj'));
   } else if (missing.length) {
-    text = `${missing.length} ${plural(missing.length, 'KROK', 'KROKI', 'KROKÓW')} DO GRY`; cls = 'warn';
+    text = `${missing.length} ${plural(missing.length, 'krok', 'kroki', 'kroków')} do gry`; cls = 'warn';
     actions.append(el('button', { class: 'link-btn', onclick: openSetup }, 'Pierwsze kroki'));
   } else {
-    text = 'READY TO PLAY'; cls = 'ok';
+    text = 'Gotowe do gry'; cls = 'ok';
   }
   if (state.lastError && !state.preparing) actions.append(el('button', { class: 'link-btn', onclick: () => showLog() }, 'Pokaż log'));
   status.textContent = text;
@@ -865,18 +871,18 @@ function renderHome() {
 function torchyModeHint(profile, on) {
   const hint = $('torchy-mode-hint');
   const mod = state.info?.torchyMod;
-  $('torchy-mode-badge').textContent = mod?.available ? `CLIENT ${mod.version.split('.').slice(0, 2).join('.')}` : 'CLIENT';
+  $('torchy-mode-badge').textContent = mod?.available ? `Client ${mod.version.split('.').slice(0, 2).join('.')}` : 'Client';
   if (!mod?.available) {
     hint.textContent = 'Ten build launchera nie zawiera Torchy Client.';
     return;
   }
   const supported = profile && profile.loader?.kind === 'fabric' && profile.versionId === mod.minecraft;
   if (!on) {
-    hint.textContent = 'Włącz, aby grać z Torchy Client: HUD, Keystrokes, CPS, minimapa i własny celownik.';
+    hint.textContent = 'Włącz, aby grać z HUD, minimapą i celownikiem Torchy.';
   } else if (supported) {
-    hint.textContent = `Torchy Client ${mod.version} uruchomi się z tym profilem. W grze: Prawy Shift otwiera menu modów.`;
+    hint.textContent = `Uruchomi się z tym profilem. Menu modów w grze: Prawy Shift.`;
   } else {
-    hint.replaceChildren(`Torchy Client działa z profilami Fabric ${mod.minecraft}.`,
+    hint.replaceChildren(`Działa z profilami Fabric ${mod.minecraft}. `,
       el('button', { type: 'button', class: 'link-btn', onclick: createTorchyProfile, disabled: state.preparing || undefined }, 'Utwórz profil Torchy'));
   }
 }
@@ -893,7 +899,7 @@ async function createTorchyProfile() {
     await loadProfiles();
     state.pick = null;
     await selectProfile(p.id);
-    toast(`Utworzono profil „${p.name}” (Fabric ${loader}). Kliknij PLAY, żeby zagrać z Torchy Client.`, 'info', 8000);
+    toast(`Utworzono profil „${p.name}” (Fabric ${loader}). Kliknij Graj, żeby zagrać z Torchy Client.`, 'info', 8000);
   } catch (e) {
     toast(errText(e), 'error', 10000);
   }
@@ -965,7 +971,7 @@ function renderSubVersions(choice) {
     }, customIcon(p, 'own-icon pp-prof-icon') || el('i', { class: `lp-icon lp-${kind}`, 'aria-hidden': 'true' }), p.name);
   }));
   $('pp-none').hidden = own.length > 0;
-  $('pp-none').textContent = `Nie masz profilu dla ${choice.version}. PLAY utworzy profil Vanilla; modloader dodasz przez ⋯.`;
+  $('pp-none').textContent = `Nie masz profilu dla ${choice.version}. Graj utworzy profil Vanilla; modloader dodasz przez ⋯.`;
 }
 
 /** PLAY for a version without a profile: create a vanilla one and start it. */
@@ -1558,8 +1564,60 @@ $('chk-notifications').addEventListener('change', async (e) => {
   }
 });
 
+/**
+ * A small campfire along the bottom of the Tryb Torchy box: it burns (looping) for as long
+ * as the mode is on and goes out when it is switched off. Built once; CSS does the motion.
+ */
+function buildTorchyFire() {
+  const box = document.querySelector('.torchy-mode');
+  if (!box || box.querySelector('.tm-fire')) return;
+  const fire = el('span', { class: 'tm-fire', 'aria-hidden': 'true' });
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  // Flame tongues: tallest under the switch on the left, lower towards the right.
+  for (let x = 1; x < 97; x += rnd(4.5, 7)) {
+    const near = Math.max(0, 1 - x / 70);
+    const tongue = el('span', { class: `tm-tongue tm-tongue-${1 + Math.floor(Math.random() * 3)}` });
+    tongue.style.setProperty('--x', `${x.toFixed(1)}%`);
+    tongue.style.setProperty('--w', `${Math.round(rnd(7, 11))}px`);
+    tongue.style.setProperty('--h', `${Math.round(8 + near * 11 + rnd(0, 6))}px`);
+    tongue.style.setProperty('--dur', `${rnd(0.45, 0.9).toFixed(2)}s`);
+    tongue.style.setProperty('--delay', `${(-rnd(0, 1)).toFixed(2)}s`);
+    fire.append(tongue);
+  }
+  // A few sparks drifting up out of the flames.
+  const colors = ['#fff1c4', '#ffd166', '#ffb347', '#ff7a2a'];
+  for (let i = 0; i < 9; i++) {
+    const ember = el('span', { class: 'tm-ember' });
+    ember.style.setProperty('--x', `${rnd(3, 80).toFixed(1)}%`);
+    ember.style.setProperty('--size', `${Math.round(rnd(2, 4))}px`);
+    ember.style.setProperty('--rise', `${Math.round(rnd(28, 52))}px`);
+    ember.style.setProperty('--drift', `${Math.round(rnd(-10, 10))}px`);
+    ember.style.setProperty('--c', colors[i % colors.length]);
+    ember.style.setProperty('--dur', `${rnd(1.4, 2.4).toFixed(2)}s`);
+    ember.style.setProperty('--delay', `${(-rnd(0, 2.4)).toFixed(2)}s`);
+    fire.append(ember);
+  }
+  box.prepend(fire);
+}
+
+/** Light or put out the Tryb Torchy fire; `ignite` adds the flare used when the user switches it on. */
+function setTorchyLit(on, ignite = false) {
+  const box = document.querySelector('.torchy-mode');
+  if (!box) return;
+  buildTorchyFire();
+  box.classList.toggle('lit', on);
+  if (on && ignite && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    box.classList.remove('igniting');
+    void box.offsetWidth; // restart the flare when toggled quickly
+    box.classList.add('igniting');
+    clearTimeout(box.igniteTimer);
+    box.igniteTimer = setTimeout(() => box.classList.remove('igniting'), 900);
+  }
+}
+
 // Tryb Torchy: the launcher adds Torchy Client to Fabric profiles of the supported version before launch.
 $('chk-torchy-mode').addEventListener('change', async (e) => {
+  setTorchyLit(e.target.checked, e.target.checked);
   try {
     await saveSettings({ torchyMode: e.target.checked });
     const mc = state.info?.torchyMod?.minecraft || '';
@@ -1569,6 +1627,7 @@ $('chk-torchy-mode').addEventListener('change', async (e) => {
     renderAll();
   } catch (err) {
     e.target.checked = !e.target.checked;
+    setTorchyLit(e.target.checked);
     toast(errText(err), 'error');
   }
 });
@@ -1669,6 +1728,7 @@ on(EV.game, (g) => {
 async function init() {
   setupWindowControls();
   setupSmoothScroll();
+  setupNavInk();
   renderShortcutList($('shortcut-list'));
   setupShortcuts({
     canPlay: () => state.view === 'home' && !$('btn-home-play').disabled,
@@ -1681,15 +1741,41 @@ async function init() {
     cosmetics: () => go('cosmetics'),
   });
   if (!inTauri) {
-    $('home-status').textContent = 'PODGLĄD BEZ TAURI';
+    $('home-status').textContent = 'Podgląd bez Tauri';
     toast('To jest podgląd interfejsu poza aplikacją — funkcje launchera działają tylko w Torchy (Tauri).', 'warn', 0);
     state.settings = { showSnapshots: false, showHistorical: false, memoryMinMb: 512, memoryMaxMb: 2048, jvmArgs: '' };
     window.__torchyPreview = {
       setVersions(list) { state.versions = list; renderAll(); },
       setProfiles(list, selected) { state.profiles = list; state.settings.selectedProfile = selected; renderAll(); },
     };
+    // #demo (and #demo/<section>): sample versions and profiles for screenshots of the UI outside Tauri.
+    const demo = /^#demo(?:\/(\w+))?/.exec(location.hash);
+    if (demo) {
+      const vs = ['26.3', '26.2', '26.1', '1.21.11', '1.21.4', '1.20.1',
+        ...Array.from({ length: 19 }, (_, i) => `1.${19 - i}`), '1.0']
+        .map((id) => ({ id, kind: 'release', releaseTime: '2026-11-18T10:00:00Z' }));
+      state.versions = { latestRelease: '26.3', latestSnapshot: '26.4-snapshot-1', versions: vs };
+      state.profiles = [
+        { id: 'a', name: 'Survival z ekipą', versionId: '26.3', loader: { kind: 'fabric' }, lastPlayed: Date.now() - 3600e3 },
+        { id: 'b', name: 'PvP 1.8.9', versionId: '1.8.9', loader: { kind: 'vanilla' } },
+      ];
+      state.settings.selectedProfile = 'a';
+      state.info = { version: '0.2.0', torchyMod: { available: true, version: '2.0.0', minecraft: '26.3' } };
+      document.querySelectorAll('.toast').forEach((t) => t.remove());
+      $('splash').hidden = true;
+      document.body.classList.remove('splash-on');
+      if (demo[1] === 'setup') openSetup();
+      else if (demo[1] === 'newprofile') newProfile();
+      else if (demo[1]) go(demo[1]);
+    }
     renderAll();
     hideSplash();
+    if (demo) document.getAnimations().forEach((an) => { try { an.finish(); } catch { /* infinite */ } });
+    // #demo/ignite: the Tryb Torchy embers frozen mid-flight, for a screenshot.
+    if (demo?.[1] === 'ignite') {
+      setTorchyLit(true, true);
+      document.getAnimations().forEach((an) => { an.pause(); an.currentTime = 1700; });
+    }
     return;
   }
   try {
